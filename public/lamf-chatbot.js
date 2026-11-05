@@ -108,8 +108,20 @@
     });
 
     window.addEventListener('message', function (event) {
-      if (event.data && event.data.type === 'lamf-chatbot-close') {
+      if (!event.data) return;
+      if (event.data.type === 'lamf-chatbot-close') {
         setOpen(false);
+        return;
+      }
+      if (event.data.type === 'lamf-chatbot-redirect' && typeof event.data.url === 'string') {
+        try {
+          var next = new URL(event.data.url);
+          if (next.hostname === 'lamf-sdk.mfcentral.com' && next.protocol === 'https:') {
+            window.location.assign(next.href);
+          }
+        } catch (e) {
+          /* ignore an invalid redirect */
+        }
       }
     });
 

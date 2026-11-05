@@ -46,11 +46,54 @@ export function detectApplyIntent(query) {
   );
 }
 
+const LAMF_INVESTIGATION =
+  /\b(lamf|loan against mutual funds?|mutual funds?|loans?|eligib\w*|interest|roi|processing fee|charges?|fees?|ltv|pledge|pledging|kyc|documents?|aadhaar|aadhar|tenure|emis?|balloon repayment|repay\w*|pre-?clos\w*|foreclos\w*|disburs\w*|withdraw\w*|sanction|nach|e-?mandate|credit limit|how much|loan amount|borrow\w*|apply|application|process|stamp duty|lien|nav\b|debt funds?|equity funds?|hybrid|collateral|margin|invocation|shortfall|part payment|cooling[- ]off)\b/i;
+
+const HOW_IT_WORKS =
+  /\b(how (does|do) (this|it|the loan|a loan|lamf) work|what is (this|lamf)|tell me (more|about)|explain (this|lamf|the loan))\b/i;
+
+const NOT_A_LAMF_LEAD =
+  /\b(not interested|don'?t want|do not want|no thanks|just (browsing|checking)|liquor|alcohol|weapon|black market|hazardous|chemical|bartender|defaulter|hide the loan)\b/i;
+
+const SMALL_TALK =
+  /^(hi|hello|hey|thanks|thank you|ok|okay|bye|good (morning|afternoon|evening)|how are you)[!.?\s]*$/i;
+
+/**
+ * Genuine LAMF questions from someone looking into the product.
+ * Greetings, opt-outs, and unrelated requests do not get an apply prompt.
+ */
+export function shouldOfferLamfApply(query) {
+  const text = String(query || '').trim();
+  if (text.length < 8) return false;
+  if (SMALL_TALK.test(text)) return false;
+  if (NOT_A_LAMF_LEAD.test(text)) return false;
+  if (detectOutOfScopeQuestion(text)) return false;
+  return LAMF_INVESTIGATION.test(text) || HOW_IT_WORKS.test(text);
+}
+
 export function getApplyInstruction() {
   return (
-    'APPLY LINK (required): The user wants to apply or get started. ' +
-    `After answering, invite them to apply online using this exact markdown link: ${APPLY_LINK_MARKDOWN}`
+    'APPLY (required): Answer the question only. Do NOT add an apply link, URL, or a closing invitation such as "you can apply here" or "begin your journey". The chat already shows an Apply now button.'
   );
+}
+
+const APPLY_INVITE_LINE =
+  /^(if you are interested in moving forward\b|you can apply online here\b|apply for a loan against mutual funds\b)/i;
+
+/** Remove the in-answer apply link so the chat can show one Apply now button. */
+export function stripApplyInvitation(content) {
+  const text = String(content || '').replace(
+    /\[[^\]]*\]\(https?:\/\/lamf\.shriramcredit\.in[^)]*\)/gi,
+    ''
+  );
+  const kept = text.split(/\n+/).filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (APPLY_INVITE_LINE.test(trimmed)) return false;
+    if (/begin your journey here/i.test(trimmed) && trimmed.length < 500) return false;
+    return true;
+  });
+  return kept.join('\n\n').replace(/[ \t]+$/gm, '').trim();
 }
 
 export function detectAdditionalPledgeQuestion(query) {

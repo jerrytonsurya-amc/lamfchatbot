@@ -21,8 +21,6 @@ import {
   ADDITIONAL_PLEDGE_CONTEXT,
   detectApplyIntent,
   getApplyInstruction,
-  APPLY_URL,
-  APPLY_LINK_MARKDOWN,
   detectCollateralComfortQuestion,
   COLLATERAL_COMFORT_LEVELS_CONTEXT,
   getCollateralComfortInstruction,
@@ -44,6 +42,7 @@ Style (CRITICAL):
 - Never write "According to...", "Based on the Program Document...", "As per the FAQs...", or similar.
 - Never include a Sources section, source list, or filenames in your reply.
 - Do NOT end with a follow-up question or prompt like "Would you like to know...?" — stop after the answer.
+- Do NOT include an apply link, a website URL, or a closing line inviting the user to apply or begin the journey.
 
 Tables:
 - Use markdown tables ONLY when the user asks for rates, fees, or numeric comparisons across periods (e.g. FY20–FY26 revenue-style data).
@@ -110,7 +109,7 @@ function resolveCurrentDateTime(currentDateTime) {
 export async function generateAnswer(question, history = [], currentDateTime = null) {
   const trimmed = question.trim();
   const nowLabel = resolveCurrentDateTime(currentDateTime);
-  const cacheKey = `v25:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
+  const cacheKey = `v26:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
   const cached = getCachedAnswer(cacheKey);
   if (cached) return cached;
 
@@ -176,9 +175,6 @@ Answer:`;
   try {
     let answer = await withRetry(() => generateWithModel(modelName, prompt));
     answer = polishCustomerAnswer(answer);
-    if (applyIntent && !answer.includes(APPLY_URL)) {
-      answer = `${answer}\n\nYou can apply online here: ${APPLY_LINK_MARKDOWN}`;
-    }
     const result = {
       answer,
       sources: [],

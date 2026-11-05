@@ -1,4 +1,5 @@
 .embed-widget {
+  position: relative;
   --folio-cream: #f6f1e8;
   --folio-ink: #1a1a1a;
   --folio-header: #161616;
@@ -128,7 +129,8 @@
   line-height: 1.5;
 }
 
-.embed-welcome-card form input {
+.embed-welcome-card form input[type='tel'],
+.embed-welcome-card form input[type='text'] {
   width: 100%;
   box-sizing: border-box;
   border: none;
@@ -140,14 +142,49 @@
   outline: none;
 }
 
-.embed-welcome-card form input:focus {
+.embed-welcome-card form input[type='tel']:focus,
+.embed-welcome-card form input[type='text']:focus {
   border-bottom-color: var(--folio-ink);
+}
+
+.embed-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+.embed-consent input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: #1a1a1a;
+}
+
+.embed-consent a {
+  color: #1a1a1a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .embed-welcome-error {
   margin: 8px 0 0;
   font-size: 13px;
+  line-height: 1.4;
   color: #9a3b32;
+}
+
+.embed-test-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--folio-muted);
 }
 
 .embed-welcome-card form button {
@@ -168,8 +205,15 @@
   cursor: not-allowed;
 }
 
-.embed-otp-back {
+.embed-otp-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   margin-top: 14px;
+}
+
+.embed-otp-back {
   border: none;
   background: none;
   padding: 0;
@@ -179,6 +223,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.embed-otp-back:disabled {
+  opacity: 0.55;
+  cursor: default;
+  text-decoration: none;
 }
 
 .embed-widget-messages {
@@ -388,6 +438,137 @@
 @keyframes embed-bounce {
   0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
   40% { transform: translateY(-3px); opacity: 0.9; }
+}
+
+.embed-apply-cta {
+  margin: 4px 0 16px 40px;
+}
+
+.embed-apply-cta p {
+  margin: 0 0 10px;
+  color: #1a1a1a;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.embed-apply-cta button {
+  border: none;
+  border-radius: 6px;
+  background: #1a1a1a;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+.embed-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 16, 12, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 5;
+  padding: 16px;
+}
+
+.embed-modal {
+  width: 100%;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: #fff;
+  border-radius: 20px;
+  padding: 22px 18px 18px;
+  position: relative;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.embed-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  color: #1a1a1a;
+}
+
+.embed-modal h2 {
+  margin: 0 28px 8px 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.embed-modal > p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #1a1a1a;
+}
+
+.embed-pan-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.embed-pan-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 14px;
+  background: #f3f4f6;
+  padding: 16px 14px;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: #1a1a1a;
+  outline: none;
+}
+
+.embed-pan-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1a1a1a;
+}
+
+.embed-pan-consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #1a1a1a;
+}
+
+.embed-credit-btn {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #1a1a1a;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.embed-credit-btn:disabled {
+  background: #ececec;
+  color: #b5b5b5;
+  cursor: not-allowed;
 }
 
 .embed-widget-input {

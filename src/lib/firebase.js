@@ -84,6 +84,44 @@ export async function ensurePhoneThread(phoneNumber) {
   return ref.id;
 }
 
+const APPLY_CONSENT_TEXT =
+  'By proceeding, I agree to T&C and Privacy Policy of Shriram Credit';
+
+/** Store the apply-start mobile number and T&C consent on the phone thread. */
+export async function recordApplyConsent(phoneNumber) {
+  const normalized = normalizePhone(phoneNumber);
+  const threadId = await ensurePhoneThread(normalized);
+  await updateDoc(doc(db, THREADS, threadId), {
+    mfLinkedMobile: normalized,
+    consentAccepted: true,
+    consentText: APPLY_CONSENT_TEXT,
+    consentAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return threadId;
+}
+
+const PAN_FETCH_CONSENT =
+  'I authorize Shriram Credit to verify my PAN through DigiLocker and to fetch my mutual fund portfolio holdings from MF Central to assess my eligibility and credit limit for a Loan Against Mutual Funds.';
+
+/** Store the PAN returned by DigiLocker for the credit-limit check. */
+export async function recordPanForCreditLimit(phoneNumber, panNumber, extra = {}) {
+  const normalized = normalizePhone(phoneNumber);
+  const pan = String(panNumber || '').toUpperCase().replace(/\s/g, '');
+  const threadId = await ensurePhoneThread(normalized);
+  await updateDoc(doc(db, THREADS, threadId), {
+    panNumber: pan,
+    panFetchConsent: true,
+    panFetchConsentText: PAN_FETCH_CONSENT,
+    panCapturedAt: serverTimestamp(),
+    panSource: 'digio-digilocker',
+    panVerified: true,
+    digioRequestId: extra.requestId || null,
+    updatedAt: serverTimestamp(),
+  });
+  return threadId;
+}
+
 export function subscribeToPhoneChat(phoneNumber, callback, onError) {
   const normalized = normalizePhone(phoneNumber);
   let unsubThreadDoc = null;
