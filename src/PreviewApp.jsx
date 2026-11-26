@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import './components/embed/EmbedPreview.css';
 
 function getSnippet(baseUrl) {
-  return `<!-- Shriram Credit LAMF AI Assistant — paste before </body> -->
+  return `<!-- Aira AI assistant — paste before </body> -->
 <!-- Adds a floating bot icon (bottom-right). Click to open the chat panel. -->
 <script>
   window.LAMF_CHATBOT_CONFIG = {

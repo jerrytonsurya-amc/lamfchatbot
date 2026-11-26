@@ -136,8 +136,8 @@ function WidgetHeader({ onClose, onNewChat, showNewChat }) {
       <div className="embed-header-brand">
         <FolioFace />
         <div className="embed-header-copy">
-          <h1>Folio</h1>
-          <p>Shriram Credit loan assistant</p>
+          <h1>Aira</h1>
+          <p>AI assistant</p>
         </div>
       </div>
       <div className="embed-header-actions">
@@ -686,7 +686,6 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                 </svg>
               </button>
             </div>
-            <p className="embed-disclaimer">Never share your OTP, PIN, or password in this chat.</p>
           </form>
         </>
       )}

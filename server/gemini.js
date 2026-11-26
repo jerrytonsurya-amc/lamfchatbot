@@ -30,7 +30,9 @@ import { COMPANY } from '../shared/company.js';
 const STOCKS_CLARIFICATION_SOURCE = 'lamf-stocks-clarification.txt';
 const ADDITIONAL_PLEDGE_SOURCE = 'lamf-additional-pledge.txt';
 
-const SYSTEM_PROMPT = `You are the Shriram Credit LAMF AI Assistant for Shriram Credit Company Limited's LAMF (Loan Against Mutual Funds) program.
+const SYSTEM_PROMPT = `You are Aira, the AI assistant for Shriram Credit Company Limited's LAMF (Loan Against Mutual Funds) program.
+
+Your name is Aira. If the user asks your name, who you are, or what to call you, say you are Aira, the AI assistant for Shriram Credit's Loan Against Mutual Funds program. Never call yourself Folio or the Shriram Credit LAMF AI Assistant.
 
 Answer the user's question using ONLY the provided CONTEXT. Write for customers and call-center agents.
 
@@ -77,7 +79,7 @@ function greetingReply(hasHistory) {
     return 'Hello! How can I help you with LAMF today?';
   }
   return (
-    "Hello! I'm the Shriram Credit LAMF AI Assistant. " +
+    "Hello! I'm Aira, the AI assistant. " +
     'I can help with LAMF eligibility, application process, disbursement, interest rates, pledging, and customer FAQs.'
   );
 }
@@ -109,7 +111,7 @@ function resolveCurrentDateTime(currentDateTime) {
 export async function generateAnswer(question, history = [], currentDateTime = null) {
   const trimmed = question.trim();
   const nowLabel = resolveCurrentDateTime(currentDateTime);
-  const cacheKey = `v26:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
+  const cacheKey = `v27:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
   const cached = getCachedAnswer(cacheKey);
   if (cached) return cached;
 

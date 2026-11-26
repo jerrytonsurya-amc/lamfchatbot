@@ -6,7 +6,7 @@
     '<span class="folio-launcher-face">' +
     '<span class="folio-eye"></span><span class="folio-eye"></span>' +
     '</span>' +
-    '<span class="folio-launcher-label">Ask Folio</span>';
+    '<span class="folio-launcher-label">Ask Aira</span>';
 
   var CLOSE_ICON =
     '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
@@ -66,7 +66,7 @@
       '#lamf-chatbot-panel-wrap.open{transform:translateY(0)}' +
       '#lamf-chatbot-panel{border-radius:0}}' +
       '</style>' +
-      '<button id="lamf-chatbot-btn" type="button" aria-label="Ask Folio" aria-expanded="false">' +
+      '<button id="lamf-chatbot-btn" type="button" aria-label="Ask Aira" aria-expanded="false">' +
       BOT_ICON +
       '</button>' +
       '<div id="lamf-chatbot-panel-wrap" aria-hidden="true">' +
@@ -93,7 +93,7 @@
       panelWrap.setAttribute('aria-hidden', open ? 'false' : 'true');
       btn.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.setAttribute('aria-label', open ? 'Close chat support' : 'Ask Folio');
+      btn.setAttribute('aria-label', open ? 'Close chat support' : 'Ask Aira');
       btn.innerHTML = open ? CLOSE_ICON : BOT_ICON;
 
       if (open) {

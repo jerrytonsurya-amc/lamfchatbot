@@ -7,7 +7,7 @@ export function detectOutOfScopeQuestion(query) {
 
 export function getOutOfScopeMessage() {
   return (
-    'This assistant is for **Shriram Credit LAMF AI Assistant** (Loan Against Mutual Funds) only — customer FAQs, voicebot scripts, and the program document.\n\n' +
+    'This assistant is **Aira**, the AI assistant for Shriram Credit Loan Against Mutual Funds only — customer FAQs, voicebot scripts, and the program document.\n\n' +
     'CIFC / Chola financial reports are not available here. Please ask about LAMF eligibility, process, disbursement, or FAQs.'
   );
 }

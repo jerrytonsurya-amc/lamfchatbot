@@ -13,8 +13,8 @@ export default function Sidebar({ threads, activeThreadId, onSelectThread, onNew
             <BotIcon size={22} />
           </div>
           <div className="brand-text">
-            <span className="brand-name">Shriram Credit</span>
-            <span className="brand-tagline">LAMF AI Assistant</span>
+            <span className="brand-name">Aira</span>
+            <span className="brand-tagline">AI assistant</span>
           </div>
         </div>
       </div>

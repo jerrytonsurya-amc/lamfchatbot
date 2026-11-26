@@ -97,7 +97,7 @@ export default function ChatArea({ messages, isLoading, onSend, disabled, notice
       <div className="messages-container">
         {!hasMessages ? (
           <div className="welcome-screen">
-            <div className="welcome-badge">Shriram Credit LAMF AI Assistant</div>
+            <div className="welcome-badge">Aira AI assistant</div>
             <h1>How can I help you today?</h1>
             <p>{config.welcome}</p>
             <div className="suggestions">

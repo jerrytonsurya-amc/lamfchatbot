@@ -1,4 +1,4 @@
-# Folio: Shriram Credit LAMF Chatbot
+# Aira AI assistant: Shriram Credit LAMF Chatbot
 
 **What it is:** A chat assistant for Shriram Credit's **Loan Against Mutual Funds (LAMF)**. It answers customer questions, verifies the customer, checks their PAN, and connects to MF Central for their mutual fund holdings before sending them to the Shriram Credit dashboard.
 
@@ -18,7 +18,7 @@ Website → Chat icon → Mobile number → SMS OTP → Chat about LAMF
 
 ### Step 1: Opening the chat (Working)
 - Shriram Credit's website adds one line of code (`lamf-chatbot.js`).
-- A floating chat icon appears at the bottom-right of the page. Clicking it opens the **Folio** chat panel.
+- A floating chat icon appears at the bottom-right of the page. Clicking it opens the **Aira** chat panel.
 - The site can also open or close the chat itself (`window.LAMF_CHATBOT.open()` / `.close()`).
 
 ### Step 2: Mobile number (Working)

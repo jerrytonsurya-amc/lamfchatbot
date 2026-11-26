@@ -1,6 +1,6 @@
 # LAMF Bot — Project tracker
 
-**Project:** Shriram Credit LAMF AI Assistant (Folio embed chatbot)  
+**Project:** Aira AI assistant (Shriram Credit LAMF embed chatbot)  
 **Repo:** `LAMF BOT`  
 **Last updated:** 17-Nov-2026
 

@@ -83,6 +83,11 @@ const SUPPLEMENT_FILES = [
     category: 'LAMF Customer FAQs',
     source: 'lamf-additional-pledge.txt',
   },
+  {
+    path: path.join(ROOT, 'data/supplements/lamf-assistant-name.txt'),
+    category: 'LAMF Customer FAQs',
+    source: 'lamf-assistant-name.txt',
+  },
 ];
 
 const LAMF_DOCUMENTS = [
