@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { requestPhoneOtp, sendEmbedChatMessage, verifyPhoneOtp } from '../../lib/embedApi';
+import { reportMfResult, requestMfCas, requestPhoneOtp, sendEmbedChatMessage, verifyPhoneOtp } from '../../lib/embedApi';
 import {
   subscribeToPhoneChat,
   addPhoneMessage,
@@ -27,26 +27,68 @@ import './EmbedWidget.css';
 const TEST_OTP = '0000';
 const TERMS_URL = 'https://www.shriramcredit.in/terms-and-conditions';
 const PRIVACY_URL = 'https://www.shriramcredit.in/privacy-policy';
-const MF_CENTRAL_URL = 'https://lamf-sdk.mfcentral.com/';
+const MFC_TICKET_KEY = 'mfcCasTicket';
+const DASHBOARD_URL = 'https://lamf.shriramcredit.in/user/dashboard';
+// Testing only: lets users reach the dashboard when MF Central fails. Set to false before launch.
+const ALLOW_DASHBOARD_WITHOUT_MFC = true;
 
-function redirectToMfCentral() {
-  const url = MF_CENTRAL_URL;
+function isMfCentralLink(url) {
+  try {
+    const next = new URL(url);
+    return next.protocol === 'https:'
+      && (next.hostname === 'mfcentral.com' || next.hostname.endsWith('.mfcentral.com'));
+  } catch {
+    return false;
+  }
+}
+
+function readMfcTicket() {
+  try {
+    const raw = sessionStorage.getItem(MFC_TICKET_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return typeof parsed?.ticket === 'string' ? parsed.ticket : '';
+  } catch {
+    return '';
+  }
+}
+
+/** MF Central sends the investor back with ?status=success|error&reqId=…[&message=…]. */
+function readMfcReturn() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get('status');
+  if (status !== 'success' && status !== 'error') return null;
+  return {
+    status,
+    reqId: params.get('reqId') || '',
+    message: (params.get('message') || '').slice(0, 200),
+  };
+}
+
+function goToPage(href) {
   try {
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage({ type: 'lamf-chatbot-redirect', url }, '*');
+      window.parent.postMessage({ type: 'lamf-chatbot-redirect', url: href }, '*');
     }
   } catch {
     /* parent may be cross-origin */
   }
   try {
     if (window.top && window.top !== window) {
-      window.top.location.assign(url);
+      window.top.location.assign(href);
       return;
     }
   } catch {
     /* top window may be cross-origin */
   }
-  window.location.assign(url);
+  window.location.assign(href);
+}
+
+function redirectToMfCentral(url) {
+  if (!isMfCentralLink(url)) {
+    throw new Error('MF Central returned an unexpected link.');
+  }
+  goToPage(new URL(url).href);
 }
 
 const markdownComponents = {
@@ -177,13 +219,14 @@ function CreditLimitPopup({ phone, onClose, onSubmit, saving, error }) {
         onClick={(e) => e.stopPropagation()}
       >
         <button type="button" className="embed-modal-close" onClick={onClose} aria-label="Close">
-          ×
+          <CloseIcon />
         </button>
-        <h2 id="credit-limit-title">Credit Limit Against Mutual Fund</h2>
-        <p>
-          Your PAN is verified through DigiLocker. Mutual fund holdings are then fetched from MF Central to determine
-          the eligible credit limit and best loan offers.
-        </p>
+        <h2 id="credit-limit-title">Check your credit limit</h2>
+        <ol className="embed-steps">
+          <li>Verify your PAN with DigiLocker</li>
+          <li>Fetch your mutual fund holdings from MF Central</li>
+          <li>See your eligible limit and loan offers</li>
+        </ol>
         <form onSubmit={startVerification}>
           <label className="embed-pan-consent">
             <input
@@ -201,11 +244,75 @@ function CreditLimitPopup({ phone, onClose, onSubmit, saving, error }) {
           </label>
           {shownError && <p className="embed-welcome-error">{shownError}</p>}
           <button type="submit" className="embed-credit-btn" disabled={!ready}>
-            {opening ? 'Opening DigiLocker…' : saving ? 'Saving…' : sdkReady ? 'Verify PAN' : 'Loading DigiLocker…'}
+            {opening ? 'Opening DigiLocker…' : saving ? 'Opening MF Central…' : sdkReady ? 'Verify PAN' : 'Loading DigiLocker…'}
           </button>
+          {ALLOW_DASHBOARD_WITHOUT_MFC && error && !busy && (
+            <button type="button" className="embed-credit-btn embed-credit-btn--ghost" onClick={() => goToPage(DASHBOARD_URL)}>
+              Continue to dashboard
+            </button>
+          )}
         </form>
       </div>
     </div>
+  );
+}
+
+function MfcResultPopup({ result, onRetry, onClose }) {
+  const passed = result.passed;
+
+  return (
+    <div className="embed-modal-backdrop" role="presentation">
+      <div className="embed-modal embed-mfc-result" role="alertdialog" aria-labelledby="mfc-result-title">
+        {!passed && (
+          <button type="button" className="embed-modal-close" onClick={onClose} aria-label="Close">
+            <CloseIcon />
+          </button>
+        )}
+        <div className={`embed-mfc-badge ${passed ? 'is-passed' : 'is-failed'}`} aria-hidden="true">
+          {passed ? (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          )}
+        </div>
+        <h2 id="mfc-result-title">
+          {passed ? 'MF Central verification passed' : 'MF Central verification not completed'}
+        </h2>
+        <p>
+          {passed
+            ? 'Your mutual fund details were shared successfully.'
+            : result.message || 'MF Central could not complete the verification. You can try again.'}
+        </p>
+        {passed ? (
+          <button type="button" className="embed-credit-btn" onClick={() => goToPage(DASHBOARD_URL)}>
+            Go to dashboard
+          </button>
+        ) : (
+          <>
+            <button type="button" className="embed-credit-btn" onClick={onRetry}>
+              Try again
+            </button>
+            {ALLOW_DASHBOARD_WITHOUT_MFC && (
+              <button type="button" className="embed-credit-btn embed-credit-btn--ghost" onClick={() => goToPage(DASHBOARD_URL)}>
+                Continue to dashboard
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -216,19 +323,19 @@ function WidgetHeader({ onClose, onNewChat, showNewChat }) {
         <FolioFace />
         <div className="embed-header-copy">
           <h1>Folio</h1>
-          <div className="embed-header-sub">
-            <span>AI assistant</span>
-            {showNewChat && (
-              <button type="button" className="embed-new-chat" onClick={onNewChat}>
-                New chat
-              </button>
-            )}
-          </div>
+          <p>Shriram Credit loan assistant</p>
         </div>
       </div>
-      <button type="button" className="embed-widget-close" onClick={onClose} aria-label="Close chat">
-        ×
-      </button>
+      <div className="embed-header-actions">
+        {showNewChat && (
+          <button type="button" className="embed-new-chat" onClick={onNewChat}>
+            New chat
+          </button>
+        )}
+        <button type="button" className="embed-widget-close" onClick={onClose} aria-label="Close chat">
+          <CloseIcon />
+        </button>
+      </div>
     </header>
   );
 }
@@ -257,6 +364,8 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const [panSaving, setPanSaving] = useState(false);
   const [panError, setPanError] = useState('');
   const [panSaved, setPanSaved] = useState(false);
+  const [mfcReturn] = useState(readMfcReturn);
+  const [mfcResult, setMfcResult] = useState(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const wasLoadingRef = useRef(false);
@@ -555,6 +664,39 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     sendMessage(input);
   };
 
+  useEffect(() => {
+    if (!mfcReturn) return;
+    const params = new URLSearchParams(window.location.search);
+    ['status', 'type', 'reqId', 'code', 'message', 'traceId'].forEach((key) => params.delete(key));
+    const query = params.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+
+    const fallback = mfcReturn.status === 'success';
+    const ticket = readMfcTicket();
+    sessionStorage.removeItem(MFC_TICKET_KEY);
+    if (!ticket || !phone) {
+      setMfcResult({ passed: fallback, message: mfcReturn.message });
+      return;
+    }
+    reportMfResult(phone, ticket, mfcReturn.status, mfcReturn.reqId)
+      .then(({ passed }) => setMfcResult({ passed: Boolean(passed), message: mfcReturn.message }))
+      .catch(() => setMfcResult({ passed: fallback, message: mfcReturn.message }));
+    // Runs once for the return visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const addAssistantNote = useCallback(async (note) => {
+    if (!useLocalOnly && phone) await persistMessage('assistant', note);
+    setMessages((prev) =>
+      appendIfNew(prev, {
+        id: `note-${Date.now()}`,
+        role: 'assistant',
+        content: note,
+        pending: !useLocalOnly,
+      })
+    );
+  }, [persistMessage, phone, useLocalOnly]);
+
   const handleSavePan = async (pan, meta = {}) => {
     setPanSaving(true);
     setPanError('');
@@ -562,27 +704,26 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       if (!useLocalOnly && phone) {
         await recordPanForCreditLimit(phone, pan, meta);
       }
+      const started = await requestMfCas(phone, pan);
+      sessionStorage.setItem(MFC_TICKET_KEY, JSON.stringify({ ticket: started.ticket }));
       const note =
-        'Your PAN was verified through DigiLocker. Continue on MF Central to fetch your mutual fund holdings and see the credit limit.';
-      if (!useLocalOnly && phone) {
-        await persistMessage('assistant', note);
-      }
+        'Your PAN was verified through DigiLocker. Continue on MF Central and enter the OTP sent to the mobile number registered with your mutual funds.';
+      await addAssistantNote(note);
       setPanSaved(true);
       setApplyOpen(false);
-      setMessages((prev) =>
-        appendIfNew(prev, {
-          id: `pan-${Date.now()}`,
-          role: 'assistant',
-          content: note,
-          pending: !useLocalOnly,
-        })
-      );
-      redirectToMfCentral();
+      redirectToMfCentral(started.redirectUrl);
     } catch (err) {
-      setPanError(err.message || 'Could not save your PAN. Please try again.');
+      setPanError(err.message || 'Could not open MF Central. Please try again.');
     } finally {
       setPanSaving(false);
     }
+  };
+
+  const handleMfcRetry = () => {
+    setMfcResult(null);
+    setPanSaved(false);
+    setPanError('');
+    if (phase === 'chat') setApplyOpen(true);
   };
 
   const lastUserText = latestUserQuestion(messages);
@@ -614,21 +755,29 @@ export default function EmbedWidget({ onClose, standalone = false }) {
           <div className="embed-welcome-card">
             {phase === 'welcome' ? (
               <>
-                <h2>Enter your Mutual fund linked Mobile Number</h2>
+                <h2>Enter your mutual fund linked mobile number</h2>
+                <p>We’ll send a one-time code to confirm it’s you.</p>
                 <form onSubmit={handleContinue}>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="Mobile number"
-                    value={phoneInput}
-                    onChange={(e) => {
-                      setPhoneInput(e.target.value);
-                      if (phoneError) setPhoneError('');
-                      if (skipOtpReady) setSkipOtpReady(false);
-                    }}
-                    aria-invalid={Boolean(phoneError)}
-                  />
+                  <label className="embed-field-label" htmlFor="lamf-phone">
+                    Mobile number
+                  </label>
+                  <div className={`embed-field${phoneError ? ' embed-field--error' : ''}`}>
+                    <span className="embed-field-prefix">+91</span>
+                    <input
+                      id="lamf-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      placeholder="98765 43210"
+                      value={phoneInput}
+                      onChange={(e) => {
+                        setPhoneInput(e.target.value);
+                        if (phoneError) setPhoneError('');
+                        if (skipOtpReady) setSkipOtpReady(false);
+                      }}
+                      aria-invalid={Boolean(phoneError)}
+                    />
+                  </div>
                   <label className="embed-consent">
                     <input
                       type="checkbox"
@@ -661,26 +810,32 @@ export default function EmbedWidget({ onClose, standalone = false }) {
               </>
             ) : (
               <>
-                <h2>Enter OTP</h2>
+                <h2>Enter the code</h2>
                 <p>
-                  Enter the 4-digit code sent by SMS to {formatPhoneDisplay(pendingPhone)} to open the chat.
-                  For now, enter 0000 as the OTP.
+                  Sent by SMS to <strong>{formatPhoneDisplay(pendingPhone)}</strong>.
                 </p>
+                <p className="embed-test-banner">Test mode: enter 0000 as the OTP for now.</p>
                 <form onSubmit={handleVerifyOtp}>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    placeholder="0000"
-                    maxLength={4}
-                    value={otpInput}
-                    onChange={(e) => {
-                      setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4));
-                      if (otpError) setOtpError('');
-                    }}
-                    aria-invalid={Boolean(otpError)}
-                    autoFocus
-                  />
+                  <label className="embed-field-label" htmlFor="lamf-otp">
+                    4-digit code
+                  </label>
+                  <div className={`embed-field embed-field--code${otpError ? ' embed-field--error' : ''}`}>
+                    <input
+                      id="lamf-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="••••"
+                      maxLength={4}
+                      value={otpInput}
+                      onChange={(e) => {
+                        setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                        if (otpError) setOtpError('');
+                      }}
+                      aria-invalid={Boolean(otpError)}
+                      autoFocus
+                    />
+                  </div>
                   {otpError && <p className="embed-welcome-error">{otpError}</p>}
                   <button type="submit" disabled={otpInput.length !== 4 || otpBusy}>
                     {otpBusy ? 'Verifying…' : 'Verify'}
@@ -716,8 +871,16 @@ export default function EmbedWidget({ onClose, standalone = false }) {
         <>
           <div className="embed-widget-messages">
             {phone && (
-              <div className="embed-notice">
-                Number verified. This chat is saved to {formatPhoneDisplay(phone)} on this device.
+              <div className="embed-session-note">
+                <span>Verified {formatPhoneDisplay(phone)}</span>
+                <span aria-hidden="true">·</span>
+                <span>Chat saved on this device</span>
+              </div>
+            )}
+            {!messages.length && !isLoading && (
+              <div className="embed-empty">
+                <p className="embed-empty-title">Ask about your loan against mutual funds</p>
+                <p>Eligibility, interest rate, fees, LTV, repayment, or how to apply.</p>
               </div>
             )}
             {messages.map((msg, index) => {
@@ -739,7 +902,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
             {isLoading && <EmbedBubble role="assistant" isLoading />}
             {showApplyCta && (
               <div className="embed-apply-cta">
-                <p>If you are interested in moving forward, you can apply here</p>
+                <p>Ready to check your credit limit?</p>
                 <button type="button" onClick={() => { setPanError(''); setApplyOpen(true); }}>
                   Apply now
                 </button>
@@ -751,33 +914,29 @@ export default function EmbedWidget({ onClose, standalone = false }) {
           </div>
 
           <form className="embed-widget-input" onSubmit={handleSubmit}>
-            <input
-              ref={inputRef}
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about your loan"
-              autoComplete="off"
-              autoFocus
-            />
-            <button type="submit" disabled={isLoading || !input.trim()} aria-label="Send">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M22 2L11 13"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M22 2L15 22l-4-9-9-4 20-7z"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
+            <div className="embed-composer">
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about your loan"
+                autoComplete="off"
+                autoFocus
+              />
+              <button type="submit" disabled={isLoading || !input.trim()} aria-label="Send">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 13V3M3.5 7.5L8 3l4.5 4.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p className="embed-disclaimer">Never share your OTP, PIN, or password in this chat.</p>
           </form>
         </>
       )}
@@ -788,6 +947,13 @@ export default function EmbedWidget({ onClose, standalone = false }) {
           error={panError}
           onClose={() => setApplyOpen(false)}
           onSubmit={handleSavePan}
+        />
+      )}
+      {mfcResult && (
+        <MfcResultPopup
+          result={mfcResult}
+          onRetry={handleMfcRetry}
+          onClose={() => setMfcResult(null)}
         />
       )}
     </div>

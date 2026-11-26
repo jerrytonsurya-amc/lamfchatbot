@@ -3,8 +3,10 @@ import {
   getFirestore,
   collection,
   addDoc,
+  doc,
   getDocs,
   query,
+  updateDoc,
   where,
   limit,
   serverTimestamp,
@@ -72,4 +74,18 @@ export async function appendPhoneChatMessage(phoneNumber, role, content, sources
   if (!result) return null;
 
   return { threadId, messageId: result.messageId, role: result.role };
+}
+
+/** Merge fields onto the phone thread. Used for the MF Central CAS record. */
+export async function savePhoneThreadFields(phoneNumber, fields) {
+  const normalized = normalizePhone(phoneNumber);
+  if (!isValidIndianPhone(normalized)) return null;
+
+  const db = getDb();
+  const threadId = await ensurePhoneThread(db, normalized);
+  await updateDoc(doc(db, THREADS, threadId), {
+    ...fields,
+    updatedAt: serverTimestamp(),
+  });
+  return threadId;
 }

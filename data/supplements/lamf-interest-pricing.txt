@@ -1,13 +1,13 @@
-SHRIRAM CREDIT — LAMF Interest Rate (Dynamic Pricing, Fixed 10.5% at Launch)
+SHRIRAM CREDIT — LAMF Interest Rate (Starting from 9.75% per annum)
 
 Customer question: What is the interest rate for LAMF?
-Simple answer: At launch, LAMF is offered at a fixed interest rate of 10.5% per annum. Under SCCL's dynamic pricing model, the applicable rate falls within the range of 9.5% to 15% per annum. Your exact rate is shown in your offer, Key Fact Statement (KFS), and loan agreement.
+Simple answer: Interest rates for LAMF start from 9.75% per annum. Your exact rate is shown in your offer, Key Fact Statement (KFS), and loan agreement.
 
 Customer question: How is my LAMF interest rate calculated?
-Simple answer: SCCL uses a dynamic pricing model for LAMF. The interest rate falls within 9.5% to 15% per annum and is determined at origination based on three parameters: your sanctioned limit, your credit score, and the mutual fund type (equity or debt). At launch, a fixed rate of 10.5% per annum applies.
+Simple answer: SCCL uses a dynamic pricing model for LAMF. Rates start from 9.75% per annum, and your exact rate is determined at origination based on three parameters: your sanctioned limit, your credit score, and the mutual fund type (equity or debt).
 
 Customer question: Is the LAMF interest rate dynamic?
-Simple answer: SCCL follows a dynamic pricing model, which means the rate is set at origination within 9.5% to 15% per annum based on sanctioned limit, credit score, and mutual fund type. Once sanctioned, the rate is fixed for the loan tenure and is not revised mid-tenure. At launch, the rate is fixed at 10.5% per annum.
+Simple answer: SCCL follows a dynamic pricing model, which means the rate is set at origination, starting from 9.75% per annum, based on sanctioned limit, credit score, and mutual fund type. Once sanctioned, the rate is fixed for the loan tenure and is not revised mid-tenure.
 
 Customer question: Can my interest rate change during the loan?
 Simple answer: No. Once your loan is sanctioned, the interest rate is fixed for the loan tenure and is not revised mid-tenure.

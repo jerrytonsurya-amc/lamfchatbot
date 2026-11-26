@@ -34,22 +34,20 @@
       ';font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}' +
       '#lamf-chatbot-btn{border:none;background:transparent;padding:0;cursor:pointer;color:#fff;' +
       'display:flex;flex-direction:column;align-items:center;gap:8px}' +
-      '#lamf-chatbot-btn .folio-launcher-face{width:64px;height:64px;border-radius:50%;display:flex;' +
-      'align-items:center;justify-content:center;gap:8px;' +
-      'background:radial-gradient(circle at 35% 30%,#ffe9a3 0%,#f6c43a 58%,#e39b16 100%);' +
-      'box-shadow:inset 0 -4px 8px rgba(176,104,8,.22),0 8px 18px rgba(180,120,20,.28);' +
-      'animation:folio-bob 2.2s ease-in-out infinite}' +
-      '#lamf-chatbot-btn .folio-eye{width:7px;height:11px;border-radius:999px;background:#1c1c1c;' +
-      'transform-origin:center;animation:folio-blink 4.2s ease-in-out infinite}' +
-      '#lamf-chatbot-btn .folio-launcher-label{background:#1c1c1c;color:#fff;font-size:14px;font-weight:600;' +
-      'padding:8px 16px;border-radius:999px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.16)}' +
-      '#lamf-chatbot-btn.is-open{width:48px;height:48px;border-radius:50%;background:#161616;' +
-      'justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.2)}' +
+      '#lamf-chatbot-btn .folio-launcher-face{width:56px;height:56px;border-radius:50%;display:flex;' +
+      'align-items:center;justify-content:center;gap:7px;background:#f5c400;' +
+      'box-shadow:0 1px 2px rgba(22,21,15,.12),0 6px 16px rgba(22,21,15,.14);transition:transform .15s ease}' +
+      '#lamf-chatbot-btn:hover .folio-launcher-face{transform:translateY(-2px)}' +
+      '#lamf-chatbot-btn .folio-eye{width:6px;height:10px;border-radius:999px;background:#16150f;' +
+      'transform-origin:center;animation:folio-blink 6s ease-in-out infinite}' +
+      '#lamf-chatbot-btn .folio-launcher-label{background:#16150f;color:#fff;font-size:13px;font-weight:600;' +
+      'padding:7px 12px;border-radius:8px;line-height:1;box-shadow:0 4px 12px rgba(22,21,15,.14)}' +
+      '#lamf-chatbot-btn.is-open{width:48px;height:48px;border-radius:50%;background:#16150f;' +
+      'justify-content:center;box-shadow:0 6px 16px rgba(22,21,15,.2)}' +
       '#lamf-chatbot-btn.is-open .folio-launcher-face,#lamf-chatbot-btn.is-open .folio-launcher-label{display:none}' +
       '#lamf-chatbot-btn svg{width:22px;height:22px;display:block}' +
-      '@keyframes folio-bob{0%,18%,100%{transform:translateY(0)}32%{transform:translateY(-14px)}46%{transform:translateY(0)}56%{transform:translateY(-6px)}66%{transform:translateY(0)}}' +
-      '@keyframes folio-blink{0%,40%,48%,100%{transform:scaleY(1)}44%{transform:scaleY(.12)}}' +
-      '@media (prefers-reduced-motion:reduce){#lamf-chatbot-btn .folio-launcher-face,#lamf-chatbot-btn .folio-eye{animation:none}}' +
+      '@keyframes folio-blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.15)}}' +
+      '@media (prefers-reduced-motion:reduce){#lamf-chatbot-btn .folio-eye{animation:none}}' +
       '#lamf-chatbot-panel-wrap{position:fixed;bottom:148px;right:24px;width:' +
       panelWidth +
       'px;height:' +
@@ -60,9 +58,9 @@
       ';pointer-events:none;opacity:0;transform:translateY(16px) scale(.98);' +
       'transition:opacity .25s ease,transform .25s ease}' +
       '#lamf-chatbot-panel-wrap.open{pointer-events:auto;opacity:1;transform:translateY(0) scale(1)}' +
-      '#lamf-chatbot-panel{width:100%;height:100%;border:none;border-radius:28px;' +
-      'box-shadow:0 12px 40px rgba(20,16,12,.18);' +
-      'overflow:hidden;background:#f6f1e8;display:block}' +
+      '#lamf-chatbot-panel{width:100%;height:100%;border:1px solid #e8e5de;border-radius:16px;' +
+      'box-shadow:0 1px 2px rgba(22,21,15,.04),0 16px 40px rgba(22,21,15,.14);' +
+      'overflow:hidden;background:#fbfaf7;display:block}' +
       '@media(max-width:480px){#lamf-chatbot-panel-wrap{bottom:0;right:0;left:0;width:100%;max-width:100%;' +
       'height:100%;max-height:100%;transform:translateY(100%)}' +
       '#lamf-chatbot-panel-wrap.open{transform:translateY(0)}' +
@@ -116,7 +114,9 @@
       if (event.data.type === 'lamf-chatbot-redirect' && typeof event.data.url === 'string') {
         try {
           var next = new URL(event.data.url);
-          if (next.hostname === 'lamf-sdk.mfcentral.com' && next.protocol === 'https:') {
+          var mfcHost = next.hostname === 'mfcentral.com' || next.hostname.endsWith('.mfcentral.com');
+          var dashboardHost = next.hostname === 'lamf.shriramcredit.in';
+          if ((mfcHost || dashboardHost) && next.protocol === 'https:') {
             window.location.assign(next.href);
           }
         } catch (e) {
