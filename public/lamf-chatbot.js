@@ -114,9 +114,7 @@
       if (event.data.type === 'lamf-chatbot-redirect' && typeof event.data.url === 'string') {
         try {
           var next = new URL(event.data.url);
-          var mfcHost = next.hostname === 'mfcentral.com' || next.hostname.endsWith('.mfcentral.com');
-          var dashboardHost = next.hostname === 'lamf.shriramcredit.in';
-          if ((mfcHost || dashboardHost) && next.protocol === 'https:') {
+          if (next.hostname === 'lamf.shriramcredit.in' && next.protocol === 'https:') {
             window.location.assign(next.href);
           }
         } catch (e) {

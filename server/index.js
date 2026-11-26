@@ -8,9 +8,6 @@ import { getIndexStats } from './rag.js';
 import { getAdminLeads, isValidAdminPassword } from './admin.js';
 import { summarizeAdminThread } from './adminSummary.js';
 import { sendOtpHandler, verifyOtpHandler } from './otpHttp.js';
-import { digioConfigHandler, digioResultHandler, digioSessionHandler } from './digioHttp.js';
-import { mfcRequestHandler, mfcResultHandler } from './mfcentralHttp.js';
-
 const app = express();
 const PORT = process.env.PORT || 3002;
 
@@ -28,12 +25,6 @@ app.get('/api/health', (_req, res) => {
 
 app.post('/api/otp/send', sendOtpHandler);
 app.post('/api/otp/verify', verifyOtpHandler);
-app.get('/api/digio/config', digioConfigHandler);
-app.post('/api/digio/session', digioSessionHandler);
-app.post('/api/digio/result', digioResultHandler);
-app.post('/api/mfc/request', mfcRequestHandler);
-app.post('/api/mfc/result', mfcResultHandler);
-
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, history = [], currentDateTime = null, phoneNumber = null } = req.body;
