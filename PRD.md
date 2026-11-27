@@ -100,7 +100,7 @@ If a customer asks how to proceed, Aira explains the idea and points them to the
 
 Customer-facing answers must follow the approved program document. For this release, that includes at least:
 
-- Interest **starts from 9.75% per annum**. The rate shown to a customer depends on sanctioned limit, credit score, and whether the funds are equity or debt. Aira does not quote an upper cap. Once sanctioned, the rate stays fixed for the tenure. Interest is charged on the amount withdrawn.
+- Interest **starts from 9.50% per annum**. The rate shown to a customer depends on sanctioned limit, credit score, and whether the funds are equity or debt. Aira does not quote an upper cap. Once sanctioned, the rate stays fixed for the tenure. Interest is charged on the amount withdrawn.
 - **Pre-closure charges are nil.** Part-payment charges are nil. Early closure does not add a fee.
 - Processing fee, AMC and renewal, lien removal, and withdrawal rules are stated exactly as in the program document, not paraphrased into new numbers.
 - Eligible and ineligible funds stay as written in the program document.
@@ -148,7 +148,7 @@ The first release is successful when:
 
 - A marketer can paste the snippet on a page and see Aira without an Aira developer on that site.
 - A visitor with a real handset can pass the SMS check and get an answer that matches the program document.
-- Asking “what is the interest rate?” produces “starting from 9.75% per annum” and does not invent a maximum.
+- Asking “what is the interest rate?” produces “starting from 9.50% per annum” and does not invent a maximum.
 - Asking to share an OTP is refused.
 - **Apply now** lands on `https://lamf.shriramcredit.in/`.
 - The LAMF team can open admin, tell a hot lead from a cold one, and export a conversation.

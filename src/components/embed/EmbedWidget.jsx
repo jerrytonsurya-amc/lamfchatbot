@@ -26,6 +26,8 @@ const TEST_OTP = '0000';
 const TERMS_URL = 'https://www.shriramcredit.in/terms-and-conditions';
 const PRIVACY_URL = 'https://www.shriramcredit.in/privacy-policy';
 const LAMF_APPLY_URL = 'https://lamf.shriramcredit.in/';
+const GREETING = 'Hi, I am Aira. Do you need any help?';
+const PHONE_ASK = 'Please enter your mobile number to continue.';
 
 function goToPage(href) {
   try {
@@ -155,19 +157,19 @@ function WidgetHeader({ onClose, onNewChat, showNewChat }) {
 }
 
 export default function EmbedWidget({ onClose, standalone = false }) {
-  const [phase, setPhase] = useState(() => (getVerifiedPhone() ? 'chat' : 'welcome'));
+  const [step, setStep] = useState(() => (getVerifiedPhone() ? 'chat' : 'talk'));
   const [phone, setPhone] = useState(() => getVerifiedPhone());
-  const [phoneInput, setPhoneInput] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [pendingPhone, setPendingPhone] = useState('');
-  const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState('');
   const [otpChallenge, setOtpChallenge] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
   const [resendWait, setResendWait] = useState(0);
   const [skipOtpReady, setSkipOtpReady] = useState(false);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => (
+    getVerifiedPhone() ? [] : [{ id: 'greet', role: 'assistant', content: GREETING, pending: true }]
+  ));
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [useLocalOnly, setUseLocalOnly] = useState(!isFirebaseConfigured());
@@ -179,6 +181,9 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const wasLoadingRef = useRef(false);
   const queuedRef = useRef(null);
   const sendMessageRef = useRef(null);
+  const firstQuestionRef = useRef('');
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const focusChatInput = useCallback(() => {
     requestAnimationFrame(() => {
@@ -188,11 +193,11 @@ export default function EmbedWidget({ onClose, standalone = false }) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading, phase, failedText, isOnline, showBackOnline]);
+  }, [messages, isLoading, step, failedText, isOnline, showBackOnline]);
 
   useEffect(() => {
-    if (phase === 'chat') focusChatInput();
-  }, [phase, focusChatInput]);
+    focusChatInput();
+  }, [step, focusChatInput]);
 
   useEffect(() => {
     if (wasLoadingRef.current && !isLoading) focusChatInput();
@@ -223,7 +228,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   }, []);
 
   useEffect(() => {
-    if (phase !== 'chat' || !phone) return undefined;
+    if (step !== 'chat' || !phone) return undefined;
 
     if (useLocalOnly) {
       setMessages(loadPhoneMessages(phone));
@@ -261,13 +266,13 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     );
 
     return unsub;
-  }, [phase, phone, useLocalOnly]);
+  }, [step, phone, useLocalOnly]);
 
   useEffect(() => {
-    if (phase === 'chat' && phone && useLocalOnly) {
+    if (step === 'chat' && phone && useLocalOnly) {
       savePhoneMessages(phone, messages);
     }
-  }, [messages, phone, phase, useLocalOnly]);
+  }, [messages, phone, step, useLocalOnly]);
 
   const handleClose = useCallback(() => {
     if (onClose) {
@@ -278,13 +283,13 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   }, [onClose]);
 
   useEffect(() => {
-    if (phase !== 'otp' || !otpChallenge) return undefined;
+    if (step !== 'otp' || !otpChallenge) return undefined;
     setResendWait(30);
     const id = window.setInterval(() => {
       setResendWait((seconds) => (seconds > 0 ? seconds - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, otpChallenge]);
+  }, [step, otpChallenge]);
 
   const openVerifiedChat = (normalized) => {
     const stored = setStoredPhone(normalized);
@@ -293,7 +298,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     setPhoneError('');
     setSkipOtpReady(false);
     setPhone(stored);
-    setPhase('chat');
+    setStep('chat');
     if (!useLocalOnly) {
       recordApplyConsent(stored).catch((err) => {
         console.warn('Failed to save apply consent:', err);
@@ -308,13 +313,18 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       setPhoneError('Please agree to the T&C and Privacy Policy to continue');
       return;
     }
-    if (!isValidIndianPhone(phoneInput)) {
+    if (!isValidIndianPhone(input)) {
       setPhoneError('Enter a valid 10-digit Indian mobile number');
       return;
     }
-    const normalized = normalizePhone(phoneInput);
+    const normalized = normalizePhone(input);
     if (skipOtpReady) {
+      const question = firstQuestionRef.current;
       openVerifiedChat(normalized);
+      setInput('');
+      if (question && sendMessageRef.current) {
+        sendMessageRef.current(question, { alreadyShown: true, persistUser: true, phone: normalized });
+      }
       return;
     }
     setPhoneError('');
@@ -323,10 +333,18 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       const { challenge } = await requestPhoneOtp(normalized);
       setPendingPhone(normalized);
       setOtpChallenge(challenge);
-      setOtpInput('');
       setOtpError('');
       setSkipOtpReady(false);
-      setPhase('otp');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `otp-${Date.now()}`,
+          role: 'assistant',
+          content: `Enter the OTP sent to +91 ${normalized}.`,
+        },
+      ]);
+      setInput('');
+      setStep('otp');
     } catch (err) {
       setPendingPhone(normalized);
       setSkipOtpReady(true);
@@ -339,17 +357,25 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (otpBusy) return;
-    const code = otpInput.replace(/\D/g, '');
+    const code = input.replace(/\D/g, '');
     if (code.length !== 4) return;
-    if (code === TEST_OTP) {
+    const question = firstQuestionRef.current;
+    const finish = () => {
       openVerifiedChat(pendingPhone);
+      setInput('');
+      if (question && sendMessageRef.current) {
+        sendMessageRef.current(question, { alreadyShown: true, persistUser: true, phone: pendingPhone });
+      }
+    };
+    if (code === TEST_OTP) {
+      finish();
       return;
     }
     setOtpBusy(true);
     setOtpError('');
     try {
       await verifyPhoneOtp(pendingPhone, code, otpChallenge);
-      openVerifiedChat(pendingPhone);
+      finish();
     } catch (err) {
       setOtpError(err.message || 'Incorrect OTP. Please try again.');
     } finally {
@@ -364,7 +390,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     try {
       const { challenge } = await requestPhoneOtp(pendingPhone);
       setOtpChallenge(challenge);
-      setOtpInput('');
+      setInput('');
     } catch (err) {
       setOtpError(err.message || 'Could not send the OTP. Please try again.');
     } finally {
@@ -375,27 +401,27 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const handleNewChat = () => {
     clearStoredPhone();
     setPhone(null);
-    setPhoneInput('');
     setPendingPhone('');
-    setOtpInput('');
     setOtpError('');
     setOtpChallenge('');
     setOtpBusy(false);
     setResendWait(0);
     setSkipOtpReady(false);
-    setMessages([]);
+    setMessages([{ id: 'greet', role: 'assistant', content: GREETING, pending: true }]);
     setPhoneError('');
     setAgreed(false);
     setFailedText(null);
+    setInput('');
+    firstQuestionRef.current = '';
     queuedRef.current = null;
-    setPhase('welcome');
+    setStep('talk');
   };
 
   const persistMessage = useCallback(
-    async (role, content, sources = []) => {
-      if (useLocalOnly || !phone) return;
+    async (role, content, sources = [], activePhone = phone) => {
+      if (useLocalOnly || !activePhone) return;
       try {
-        await addPhoneMessage(phone, role, content, sources);
+        await addPhoneMessage(activePhone, role, content, sources);
       } catch (err) {
         console.warn('Failed to save message to Firestore:', err);
         setUseLocalOnly(true);
@@ -407,7 +433,8 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const sendMessage = useCallback(
     async (text, options = {}) => {
       const trimmed = text.trim();
-      if (!trimmed || isLoading || !phone) return;
+      const activePhone = options.phone || phone;
+      if (!trimmed || isLoading || !activePhone) return;
 
       const alreadyShown = Boolean(options.alreadyShown);
       if (!alreadyShown) {
@@ -427,26 +454,26 @@ export default function EmbedWidget({ onClose, standalone = false }) {
 
       try {
         if (!useLocalOnly && (!alreadyShown || options.persistUser)) {
-          await persistMessage('user', trimmed);
+          await persistMessage('user', trimmed, [], activePhone);
         }
 
         if (detectOutOfScopeQuestion(trimmed)) {
           const reply = getOutOfScopeMessage();
-          if (!useLocalOnly) await persistMessage('assistant', reply);
+          if (!useLocalOnly) await persistMessage('assistant', reply, [], activePhone);
           setMessages((prev) =>
             appendIfNew(prev, { id: `a-${Date.now()}`, role: 'assistant', content: reply, pending: true })
           );
           return;
         }
 
-        const prior = messages.filter((m) => m.role === 'user' || m.role === 'assistant');
+        const prior = messagesRef.current.filter((m) => m.role === 'user' || m.role === 'assistant');
         const last = prior[prior.length - 1];
         const historySource =
           last && last.role === 'user' && last.content === trimmed
             ? prior
             : [...prior, { role: 'user', content: trimmed }];
         const history = historySource.map((m) => ({ role: m.role, content: m.content }));
-        const { answer } = await sendEmbedChatMessage(trimmed, history, phone);
+        const { answer } = await sendEmbedChatMessage(trimmed, history, activePhone);
         setMessages((prev) =>
           appendIfNew(prev, { id: `a-${Date.now()}`, role: 'assistant', content: answer, pending: true })
         );
@@ -457,7 +484,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
         setIsLoading(false);
       }
     },
-    [isLoading, messages, phone, useLocalOnly, persistMessage]
+    [isLoading, phone, useLocalOnly, persistMessage]
   );
 
   useEffect(() => {
@@ -466,6 +493,27 @@ export default function EmbedWidget({ onClose, standalone = false }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (step === 'talk') {
+      const trimmed = input.trim();
+      if (!trimmed) return;
+      firstQuestionRef.current = trimmed;
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, role: 'user', content: trimmed, pending: true },
+        { id: `ask-${Date.now()}`, role: 'assistant', content: PHONE_ASK, pending: true },
+      ]);
+      setInput('');
+      setStep('phone');
+      return;
+    }
+    if (step === 'phone') {
+      handleContinue(e);
+      return;
+    }
+    if (step === 'otp') {
+      handleVerifyOtp(e);
+      return;
+    }
     sendMessage(input);
   };
 
@@ -481,7 +529,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const lastUserText = latestUserQuestion(messages);
   const lastMessage = messages[messages.length - 1];
   const showApplyCta =
-    phase === 'chat' &&
+    step === 'chat' &&
     !isLoading &&
     !failedText &&
     lastMessage?.role === 'assistant' &&
@@ -497,128 +545,10 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       <WidgetHeader
         onClose={handleClose}
         onNewChat={handleNewChat}
-        showNewChat={phase === 'chat'}
+        showNewChat
       />
 
-      {phase === 'welcome' || phase === 'otp' ? (
-        <div className="embed-widget-welcome-screen">
-          <div className="embed-welcome-card">
-            {phase === 'welcome' ? (
-              <>
-                <h2>Enter your mutual fund linked mobile number</h2>
-                <p>We’ll send a one-time code to confirm it’s you.</p>
-                <form onSubmit={handleContinue}>
-                  <label className="embed-field-label" htmlFor="lamf-phone">
-                    Mobile number
-                  </label>
-                  <div className={`embed-field${phoneError ? ' embed-field--error' : ''}`}>
-                    <span className="embed-field-prefix">+91</span>
-                    <input
-                      id="lamf-phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel-national"
-                      placeholder="98765 43210"
-                      value={phoneInput}
-                      onChange={(e) => {
-                        setPhoneInput(e.target.value);
-                        if (phoneError) setPhoneError('');
-                        if (skipOtpReady) setSkipOtpReady(false);
-                      }}
-                      aria-invalid={Boolean(phoneError)}
-                    />
-                  </div>
-                  <label className="embed-consent">
-                    <input
-                      type="checkbox"
-                      checked={agreed}
-                      onChange={(e) => {
-                        setAgreed(e.target.checked);
-                        if (phoneError) setPhoneError('');
-                      }}
-                    />
-                    <span>
-                      By proceeding, I agree to{' '}
-                      <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-                        T&C
-                      </a>{' '}
-                      and{' '}
-                      <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                        Privacy Policy
-                      </a>{' '}
-                      of Shriram Credit
-                    </span>
-                  </label>
-                  {phoneError && <p className="embed-welcome-error">{phoneError}</p>}
-                  {skipOtpReady && (
-                    <p className="embed-test-note">Press Continue again to skip OTP verification.</p>
-                  )}
-                  <button type="submit" disabled={!agreed || otpBusy}>
-                    {otpBusy ? 'Sending…' : 'Continue'}
-                  </button>
-                </form>
-              </>
-            ) : (
-              <>
-                <h2>Enter the code</h2>
-                <p>
-                  Sent by SMS to <strong>{formatPhoneDisplay(pendingPhone)}</strong>.
-                </p>
-                <p className="embed-test-banner">Test mode: enter 0000 as the OTP for now.</p>
-                <form onSubmit={handleVerifyOtp}>
-                  <label className="embed-field-label" htmlFor="lamf-otp">
-                    4-digit code
-                  </label>
-                  <div className={`embed-field embed-field--code${otpError ? ' embed-field--error' : ''}`}>
-                    <input
-                      id="lamf-otp"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      placeholder="••••"
-                      maxLength={4}
-                      value={otpInput}
-                      onChange={(e) => {
-                        setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 4));
-                        if (otpError) setOtpError('');
-                      }}
-                      aria-invalid={Boolean(otpError)}
-                      autoFocus
-                    />
-                  </div>
-                  {otpError && <p className="embed-welcome-error">{otpError}</p>}
-                  <button type="submit" disabled={otpInput.length !== 4 || otpBusy}>
-                    {otpBusy ? 'Verifying…' : 'Verify'}
-                  </button>
-                </form>
-                <div className="embed-otp-links">
-                  <button
-                    type="button"
-                    className="embed-otp-back"
-                    onClick={handleResendOtp}
-                    disabled={otpBusy || resendWait > 0}
-                  >
-                    {resendWait > 0 ? `Resend OTP in ${resendWait}s` : 'Resend OTP'}
-                  </button>
-                  <button
-                    type="button"
-                    className="embed-otp-back"
-                    onClick={() => {
-                      setOtpError('');
-                      setOtpInput('');
-                      setPhase('welcome');
-                    }}
-                    disabled={otpBusy}
-                  >
-                    Change number
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <>
+      <>
           <div className="embed-widget-messages">
             {phone && (
               <div className="embed-session-note">
@@ -664,17 +594,85 @@ export default function EmbedWidget({ onClose, standalone = false }) {
           </div>
 
           <form className="embed-widget-input" onSubmit={handleSubmit}>
-            <div className="embed-composer">
+            {step === 'phone' && (
+              <label className="embed-consent">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => {
+                    setAgreed(e.target.checked);
+                    if (phoneError) setPhoneError('');
+                  }}
+                />
+                <span>
+                  By proceeding, I agree to{' '}
+                  <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">T&C</a>
+                  {' '}and{' '}
+                  <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                  {' '}of Shriram Credit
+                </span>
+              </label>
+            )}
+            {(step === 'phone' && phoneError) || (step === 'otp' && otpError) ? (
+              <p className="embed-welcome-error">{step === 'phone' ? phoneError : otpError}</p>
+            ) : null}
+            {step === 'phone' && skipOtpReady && (
+              <p className="embed-test-note">Press send again to continue without the SMS code.</p>
+            )}
+            {step === 'otp' && (
+              <div className="embed-otp-links">
+                <button type="button" className="embed-otp-back" onClick={handleResendOtp} disabled={otpBusy || resendWait > 0}>
+                  {resendWait > 0 ? `Resend OTP in ${resendWait}s` : 'Resend OTP'}
+                </button>
+                <button
+                  type="button"
+                  className="embed-otp-back"
+                  onClick={() => {
+                    setOtpError('');
+                    setInput('');
+                    setStep('phone');
+                  }}
+                  disabled={otpBusy}
+                >
+                  Change number
+                </button>
+              </div>
+            )}
+            <div className={`embed-composer${step === 'phone' ? ' embed-composer--phone' : ''}`}>
+              {step === 'phone' && <span className="embed-field-prefix">+91</span>}
               <input
                 ref={inputRef}
-                type="text"
+                type={step === 'talk' || step === 'chat' ? 'text' : 'tel'}
+                inputMode={step === 'otp' || step === 'phone' ? 'numeric' : 'text'}
+                autoComplete={step === 'otp' ? 'one-time-code' : step === 'phone' ? 'tel-national' : 'off'}
+                maxLength={step === 'otp' ? 4 : step === 'phone' ? 10 : undefined}
                 value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about your loan"
-                autoComplete="off"
+                onChange={(e) => {
+                  const next = step === 'otp' || step === 'phone'
+                    ? e.target.value.replace(/\D/g, '').slice(0, step === 'otp' ? 4 : 10)
+                    : e.target.value;
+                  setInput(next);
+                  if (phoneError) setPhoneError('');
+                  if (otpError) setOtpError('');
+                  if (skipOtpReady) setSkipOtpReady(false);
+                }}
+                placeholder={
+                  step === 'phone' ? '10-digit mobile number'
+                    : step === 'otp' ? '4-digit OTP'
+                      : 'Ask about your loan'
+                }
                 autoFocus
               />
-              <button type="submit" disabled={isLoading || !input.trim()} aria-label="Send">
+              <button
+                type="submit"
+                disabled={
+                  isLoading
+                  || otpBusy
+                  || (step === 'phone' ? !agreed || input.length !== 10 : !input.trim())
+                  || (step === 'otp' && input.length !== 4)
+                }
+                aria-label="Send"
+              >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path
                     d="M8 13V3M3.5 7.5L8 3l4.5 4.5"
@@ -687,8 +685,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
               </button>
             </div>
           </form>
-        </>
-      )}
+      </>
     </div>
   );
 }

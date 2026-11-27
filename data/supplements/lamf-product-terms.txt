@@ -14,7 +14,7 @@ Product notes:
 - Loan amount rounding: rounded down to the nearest multiple of Rs. 100
 - Loan tenure: minimum 12 months, maximum 12 months
 - LTV: equity MF units 45% and debt MF units 75% of the current market value of pledged units
-- Interest rate: starting from 9.75% per annum (dynamic pricing)
+- Interest rate: starting from 9.50% per annum (dynamic pricing)
 - Interest accrual: on the withdrawn amount
 - Repayment: monthly; currently Balloon repayment only (interest monthly, principal at the end of the tenure)
 - Day count convention: 365 (Balloon, interest serving)

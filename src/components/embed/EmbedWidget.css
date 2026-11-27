@@ -676,6 +676,13 @@
   background: var(--canvas);
 }
 
+.embed-widget-input .embed-consent,
+.embed-widget-input .embed-welcome-error,
+.embed-widget-input .embed-test-note,
+.embed-widget-input .embed-otp-links {
+  margin: 0 0 8px;
+}
+
 .embed-composer {
   display: flex;
   align-items: center;
