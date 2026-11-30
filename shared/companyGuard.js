@@ -1,4 +1,4 @@
-export const OUT_OF_SCOPE_HINTS = ['cifc', 'coforge', 'cholamandalam', 'annual report', 'investor presentation'];
+export const OUT_OF_SCOPE_HINTS = ['cifc', 'coforge', 'cholamandalam'];
 
 export function detectOutOfScopeQuestion(query) {
   const lower = query.toLowerCase().replace(/\s+/g, ' ');
@@ -7,8 +7,8 @@ export function detectOutOfScopeQuestion(query) {
 
 export function getOutOfScopeMessage() {
   return (
-    'This assistant is **Aira**, the AI assistant for Shriram Credit Loan Against Mutual Funds only — customer FAQs, voicebot scripts, and the program document.\n\n' +
-    'CIFC / Chola financial reports are not available here. Please ask about LAMF eligibility, process, disbursement, or FAQs.'
+    'This assistant is **Aira**, the AI assistant for Shriram Credit. I can help with the company and with Loan Against Mutual Funds.\n\n' +
+    'CIFC / Chola financial reports are not available here. Please ask about Shriram Credit or about LAMF eligibility, process, disbursement, or FAQs.'
   );
 }
 
@@ -28,8 +28,9 @@ export function detectStocksMention(query) {
 
 export const STOCKS_CLARIFICATION_CONTEXT =
   'Customer question: Can I get a LAMF loan against stocks or equity shares? ' +
-  'Simple answer: No. Shriram Credit LAMF provides loans only against eligible mutual fund units — not against individual stocks or equity shares. ' +
-  'This product does not offer Loan Against Shares. If you hold eligible mutual funds, LTV applies to those units (45% for equity mutual funds and 75% for debt mutual funds).';
+  'Simple answer: The Loan Against Mutual Funds journey in this chat is only against eligible mutual fund units, not against individual stocks or equity shares. ' +
+  'For that journey, LTV applies to mutual fund units (45% for equity mutual funds and 75% for debt mutual funds). ' +
+  'Separately, the Shriram Credit website says the company offers digital loans against mutual funds and shares. Do not describe that website product as the LAMF journey.';
 
 export const APPLY_URL = 'https://lamf.shriramcredit.in/?source=chatbot';
 export const APPLY_LINK_MARKDOWN = `[Apply for a Loan Against Mutual Funds](${APPLY_URL})`;
@@ -123,7 +124,8 @@ export function getAdditionalPledgeInstruction() {
 export function getStocksClarificationInstruction() {
   return (
     'STOCKS/SHARES CLARIFICATION (required): The user mentioned stocks or equity shares. ' +
-    'You MUST begin your answer by clearly stating that Shriram Credit LAMF provides loans only against eligible mutual fund units — not against individual stocks or equity shares. ' +
+    'You MUST state that the Loan Against Mutual Funds journey in this chat is only against eligible mutual fund units, not individual stocks or equity shares. ' +
+    'If they ask what the company offers, you may also say the Shriram Credit website lists digital loans against mutual funds and shares. ' +
     'If they also asked about LTV, loan amount, or eligibility for mutual funds, answer that part after this clarification.'
   );
 }

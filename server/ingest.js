@@ -88,6 +88,11 @@ const SUPPLEMENT_FILES = [
     category: 'LAMF Customer FAQs',
     source: 'lamf-assistant-name.txt',
   },
+  {
+    path: path.join(ROOT, 'data/supplements/shriram-credit-website.txt'),
+    category: 'Shriram Credit Website',
+    source: 'shriram-credit-website.txt',
+  },
 ];
 
 const LAMF_DOCUMENTS = [

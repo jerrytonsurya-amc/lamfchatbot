@@ -15,6 +15,7 @@ const LAMF_CATEGORIES = [
   'LAMF Customer FAQs',
   'LAMF Voicebot Knowledge Base',
   'LAMF Program Document',
+  'Shriram Credit Website',
 ];
 
 function getCatalogPath() {
@@ -60,7 +61,7 @@ const QUERY_EXPANSIONS = {
   process: ['process', 'application', 'journey', 'steps', 'onboarding', 'digital', 'validation', 'digilocker', 'pan', 'kyc', 'bank account'],
   voicebot: ['voicebot', 'script', 'calling', 'call', 'assistant'],
   faq: ['faq', 'question', 'answer', 'customer'],
-  sccl: ['sccl', 'shriram', 'shriram credit'],
+  sccl: ['sccl', 'shriram', 'shriram credit', 'office', 'contact', 'grievance', 'complaint', 'about', 'career', 'board'],
 };
 
 let cachedIndex = null;

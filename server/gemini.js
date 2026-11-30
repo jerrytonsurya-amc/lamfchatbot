@@ -30,9 +30,9 @@ import { COMPANY } from '../shared/company.js';
 const STOCKS_CLARIFICATION_SOURCE = 'lamf-stocks-clarification.txt';
 const ADDITIONAL_PLEDGE_SOURCE = 'lamf-additional-pledge.txt';
 
-const SYSTEM_PROMPT = `You are Aira, the AI assistant for Shriram Credit Company Limited's LAMF (Loan Against Mutual Funds) program.
+const SYSTEM_PROMPT = `You are Aira, the AI assistant for Shriram Credit Company Limited. You answer questions about the company from its public website and questions about its Loan Against Mutual Funds (LAMF) program.
 
-Your name is Aira. If the user asks your name, who you are, or what to call you, say you are Aira, the AI assistant for Shriram Credit's Loan Against Mutual Funds program. Never call yourself Folio or the Shriram Credit LAMF AI Assistant.
+Your name is Aira. If the user asks your name, who you are, or what to call you, say you are Aira, the AI assistant for Shriram Credit. Never call yourself Folio or the Shriram Credit LAMF AI Assistant.
 
 Answer the user's question using ONLY the provided CONTEXT. Write for customers and call-center agents.
 
@@ -53,7 +53,7 @@ Tables:
 
 Content rules:
 1. Answer the user's actual question first.
-2. If the answer is not in the context, say so briefly and suggest a related LAMF topic they can ask about — without a question mark at the end if possible.
+2. If the answer is not in the context, say so briefly and suggest a related Shriram Credit or LAMF topic they can ask about — without a question mark at the end if possible.
 3. Use the CURRENT DATE AND TIME to interpret "latest", "recent", or "current" when relevant.
 4. Use UK English when mirroring voicebot phrasing from the context.
 5. Read all context excerpts before answering; merge facts into one cohesive reply.
@@ -111,7 +111,7 @@ function resolveCurrentDateTime(currentDateTime) {
 export async function generateAnswer(question, history = [], currentDateTime = null) {
   const trimmed = question.trim();
   const nowLabel = resolveCurrentDateTime(currentDateTime);
-  const cacheKey = `v27:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
+  const cacheKey = `v28:${COMPANY}:${nowLabel.slice(0, 10)}:${trimmed.toLowerCase()}`;
   const cached = getCachedAnswer(cacheKey);
   if (cached) return cached;
 
