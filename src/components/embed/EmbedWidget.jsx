@@ -25,7 +25,7 @@ import './EmbedWidget.css';
 const TEST_OTP = '0000';
 const TERMS_URL = 'https://www.shriramcredit.in/terms-and-conditions';
 const PRIVACY_URL = 'https://www.shriramcredit.in/privacy-policy';
-const LAMF_APPLY_URL = 'https://lamf.shriramcredit.in/';
+const LAMF_APPLY_URL = 'https://lamf.shriramcredit.in/?utm_source=aira&utm_medium=chatbot&utm_campaign=aira';
 const GREETING = 'Hi, I am Aira. Do you need any help?';
 const PHONE_ASK = 'Please enter your mobile number to continue.';
 

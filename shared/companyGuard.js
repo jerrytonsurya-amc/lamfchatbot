@@ -32,7 +32,7 @@ export const STOCKS_CLARIFICATION_CONTEXT =
   'For that journey, LTV applies to mutual fund units (45% for equity mutual funds and 75% for debt mutual funds). ' +
   'Separately, the Shriram Credit website says the company offers digital loans against mutual funds and shares. Do not describe that website product as the LAMF journey.';
 
-export const APPLY_URL = 'https://lamf.shriramcredit.in/?source=chatbot';
+export const APPLY_URL = 'https://lamf.shriramcredit.in/?utm_source=aira&utm_medium=chatbot&utm_campaign=aira';
 export const APPLY_LINK_MARKDOWN = `[Apply for a Loan Against Mutual Funds](${APPLY_URL})`;
 
 /** User wants to apply, start, or get a loan against mutual funds. */
