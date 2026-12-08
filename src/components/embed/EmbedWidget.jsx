@@ -58,10 +58,11 @@ function ConsentOneBox({ sessionRef, mobileReady, onAccepted, onCleared, onError
         const configRes = await fetch('/api/consent/config');
         const config = await configRes.json().catch(() => ({}));
         if (!configRes.ok) throw new Error(config.error || 'Could not load the terms notice.');
-        await loadConsentSdk(config.sdkUrl);
+        const origin = window.location.origin;
+        await loadConsentSdk(`${origin}${config.sdkPath}`);
         if (cancelled || !box || typeof window.ConsentOne?.attach !== 'function') return;
         window.ConsentOne.attach(box, {
-          apiBase: config.apiBase,
+          apiBase: `${origin}${config.apiBasePath}`,
           apiKey: config.apiKey,
           consentId: config.consentId,
           customerId: () => document.getElementById('mobile')?.value || '',

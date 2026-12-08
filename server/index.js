@@ -8,7 +8,7 @@ import { getIndexStats } from './rag.js';
 import { getAdminLeads, isValidAdminPassword } from './admin.js';
 import { summarizeAdminThread } from './adminSummary.js';
 import { sendOtpHandler, verifyOtpHandler } from './otpHttp.js';
-import { consentConfigHandler, consentTokenHandler } from './consentOneHttp.js';
+import { consentConfigHandler, consentProxyHandler, consentSdkHandler, consentTokenHandler } from './consentOneHttp.js';
 const app = express();
 const PORT = process.env.PORT || 3002;
 
@@ -28,6 +28,8 @@ app.post('/api/otp/send', sendOtpHandler);
 app.post('/api/otp/verify', verifyOtpHandler);
 app.get('/api/consent/config', consentConfigHandler);
 app.get('/api/consent/token', consentTokenHandler);
+app.get('/api/consent/sdk', consentSdkHandler);
+app.all('/api/consent/proxy/*', consentProxyHandler);
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, history = [], currentDateTime = null, phoneNumber = null } = req.body;

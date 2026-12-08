@@ -10,13 +10,60 @@ export function consentConfigHandler(_req, res) {
   if (!apiKey) {
     return res.status(500).json({ error: 'Consent is not configured.' });
   }
-  const apiBase = baseUrl();
   return res.status(200).json({
-    apiBase,
     apiKey,
     consentId,
-    sdkUrl: `${apiBase}/sdk/consent-one.js`,
+    sdkPath: '/api/consent/sdk',
+    apiBasePath: '/api/consent/proxy',
   });
+}
+
+const FORWARDED_HEADERS = ['authorization', 'content-type', 'x-customer-token', 'x-api-key', 'idempotency-key'];
+
+export async function consentSdkHandler(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).send('Method not allowed');
+  }
+  try {
+    const upstream = await fetch(`${baseUrl()}/sdk/consent-one.js`);
+    const body = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(upstream.status).send(body);
+  } catch {
+    return res.status(502).send('Could not load the terms notice.');
+  }
+}
+
+/** Browser calls stay on this HTTPS site. The server talks to Consent One. */
+export async function consentProxyHandler(req, res) {
+  const raw = req.originalUrl || req.url || '';
+  const marker = '/api/consent/proxy';
+  const idx = raw.indexOf(marker);
+  const rest = idx === -1 ? '' : raw.slice(idx + marker.length);
+  const pathOnly = rest.split('?')[0];
+  if (!pathOnly.startsWith('/v1/')) return res.status(404).send('Not found');
+
+  const headers = {};
+  for (const name of FORWARDED_HEADERS) {
+    const value = req.headers[name];
+    if (typeof value === 'string' && value) headers[name] = value;
+  }
+  const init = { method: req.method, headers };
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    init.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+    if (!headers['content-type']) headers['content-type'] = 'application/json';
+  }
+  try {
+    const upstream = await fetch(`${baseUrl()}${rest}`, init);
+    const body = Buffer.from(await upstream.arrayBuffer());
+    const type = upstream.headers.get('content-type');
+    if (type) res.setHeader('Content-Type', type);
+    return res.status(upstream.status).send(body);
+  } catch {
+    return res.status(502).send('Could not reach consent.');
+  }
 }
 
 export async function consentTokenHandler(req, res) {
