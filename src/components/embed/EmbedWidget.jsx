@@ -23,9 +23,86 @@ import { normalizeMessageRole } from '../../../shared/messageRole.js';
 import './EmbedWidget.css';
 
 const TEST_OTP = '0000';
-const TERMS_URL = 'https://www.shriramcredit.in/terms-and-conditions';
-const PRIVACY_URL = 'https://www.shriramcredit.in/privacy-policy';
 const LAMF_APPLY_URL = 'https://lamf.shriramcredit.in/?utm_source=aira&utm_medium=chatbot&utm_campaign=aira';
+
+let consentSdkPromise = null;
+
+function loadConsentSdk(url) {
+  if (typeof window !== 'undefined' && window.ConsentOne) return Promise.resolve();
+  if (!consentSdkPromise) {
+    consentSdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = url;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => {
+        consentSdkPromise = null;
+        reject(new Error('Could not load the terms notice.'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return consentSdkPromise;
+}
+
+function ConsentOneBox({ sessionRef, mobileReady, onAccepted, onCleared, onError }) {
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const box = boxRef.current;
+    if (!sessionRef.current) sessionRef.current = `aira-${Date.now().toString(36)}`;
+
+    (async () => {
+      try {
+        const configRes = await fetch('/api/consent/config');
+        const config = await configRes.json().catch(() => ({}));
+        if (!configRes.ok) throw new Error(config.error || 'Could not load the terms notice.');
+        await loadConsentSdk(config.sdkUrl);
+        if (cancelled || !box || typeof window.ConsentOne?.attach !== 'function') return;
+        window.ConsentOne.attach(box, {
+          apiBase: config.apiBase,
+          apiKey: config.apiKey,
+          consentId: config.consentId,
+          customerId: () => document.getElementById('mobile')?.value || '',
+          mobile: () => document.getElementById('mobile')?.value || '',
+          customerToken: (mobile) => {
+            const params = new URLSearchParams({
+              mobile,
+              otp_ref: sessionRef.current || `aira-${mobile}`,
+            });
+            return fetch(`/api/consent/token?${params.toString()}`).then((response) => {
+              if (!response.ok) throw new Error('Could not start consent.');
+              return response.text();
+            });
+          },
+          onSuccess: (receipt) => onAccepted(receipt),
+          onDismiss: () => onCleared(),
+        });
+      } catch (err) {
+        if (!cancelled) onError(err.message || 'Could not load the terms notice.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionRef, onAccepted, onCleared, onError]);
+
+  return (
+    <label
+      className="embed-consent"
+      onClick={(event) => {
+        if (mobileReady) return;
+        event.preventDefault();
+        onError('Enter your 10-digit mobile number first, then agree to the terms.');
+      }}
+    >
+      <input ref={boxRef} id="consentCheckbox" type="checkbox" />
+      <span>I agree to the terms and conditions</span>
+    </label>
+  );
+}
 const GREETING = 'Hi, I am Aira. Do you need any help?';
 const PHONE_ASK = 'Please enter your mobile number to continue.';
 
@@ -182,6 +259,9 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const queuedRef = useRef(null);
   const sendMessageRef = useRef(null);
   const firstQuestionRef = useRef('');
+  const consentReceiptRef = useRef(null);
+  const consentSessionRef = useRef('');
+  const [consentEpoch, setConsentEpoch] = useState(0);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
@@ -300,7 +380,11 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     setPhone(stored);
     setStep('chat');
     if (!useLocalOnly) {
-      recordApplyConsent(stored).catch((err) => {
+      const receipt = consentReceiptRef.current;
+      recordApplyConsent(stored, {
+        referenceId: receipt?.reference_id || null,
+        consentId: 'C000125',
+      }).catch((err) => {
         console.warn('Failed to save apply consent:', err);
       });
     }
@@ -517,9 +601,29 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     sendMessage(input);
   };
 
+  const acceptConsent = useCallback((receipt) => {
+    consentReceiptRef.current = receipt || null;
+    setAgreed(true);
+    setPhoneError('');
+  }, []);
+
+  const clearConsent = useCallback(() => {
+    consentReceiptRef.current = null;
+    setAgreed(false);
+  }, []);
+
+  const failConsent = useCallback((message) => {
+    setAgreed(false);
+    setPhoneError(message);
+  }, []);
+
   const handleApply = useCallback(() => {
     if (phone && !useLocalOnly) {
-      recordApplyConsent(phone).catch((err) => {
+      const receipt = consentReceiptRef.current;
+      recordApplyConsent(phone, {
+        referenceId: receipt?.reference_id || null,
+        consentId: 'C000125',
+      }).catch((err) => {
         console.warn('Failed to record apply intent:', err);
       });
     }
@@ -595,23 +699,14 @@ export default function EmbedWidget({ onClose, standalone = false }) {
 
           <form className="embed-widget-input" onSubmit={handleSubmit}>
             {step === 'phone' && (
-              <label className="embed-consent">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => {
-                    setAgreed(e.target.checked);
-                    if (phoneError) setPhoneError('');
-                  }}
-                />
-                <span>
-                  By proceeding, I agree to{' '}
-                  <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">T&C</a>
-                  {' '}and{' '}
-                  <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy Policy</a>
-                  {' '}of Shriram Credit
-                </span>
-              </label>
+              <ConsentOneBox
+                key={consentEpoch}
+                sessionRef={consentSessionRef}
+                mobileReady={input.length === 10}
+                onAccepted={acceptConsent}
+                onCleared={clearConsent}
+                onError={failConsent}
+              />
             )}
             {(step === 'phone' && phoneError) || (step === 'otp' && otpError) ? (
               <p className="embed-welcome-error">{step === 'phone' ? phoneError : otpError}</p>
@@ -644,6 +739,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                 ref={inputRef}
                 type={step === 'talk' || step === 'chat' ? 'text' : 'tel'}
                 inputMode={step === 'otp' || step === 'phone' ? 'numeric' : 'text'}
+                id={step === 'phone' ? 'mobile' : undefined}
                 autoComplete={step === 'otp' ? 'one-time-code' : step === 'phone' ? 'tel-national' : 'off'}
                 maxLength={step === 'otp' ? 4 : step === 'phone' ? 10 : undefined}
                 value={input}
@@ -652,6 +748,11 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                     ? e.target.value.replace(/\D/g, '').slice(0, step === 'otp' ? 4 : 10)
                     : e.target.value;
                   setInput(next);
+                  if (step === 'phone' && agreed && next !== input) {
+                    consentReceiptRef.current = null;
+                    setAgreed(false);
+                    setConsentEpoch((epoch) => epoch + 1);
+                  }
                   if (phoneError) setPhoneError('');
                   if (otpError) setOtpError('');
                   if (skipOtpReady) setSkipOtpReady(false);

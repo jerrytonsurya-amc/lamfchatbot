@@ -84,17 +84,18 @@ export async function ensurePhoneThread(phoneNumber) {
   return ref.id;
 }
 
-const APPLY_CONSENT_TEXT =
-  'By proceeding, I agree to T&C and Privacy Policy of Shriram Credit';
+const APPLY_CONSENT_TEXT = 'I agree to the terms and conditions';
 
-/** Store the apply-start mobile number and T&C consent on the phone thread. */
-export async function recordApplyConsent(phoneNumber) {
+/** Store the apply-start mobile number and Consent One acceptance on the phone thread. */
+export async function recordApplyConsent(phoneNumber, extra = {}) {
   const normalized = normalizePhone(phoneNumber);
   const threadId = await ensurePhoneThread(normalized);
   await updateDoc(doc(db, THREADS, threadId), {
     mfLinkedMobile: normalized,
     consentAccepted: true,
     consentText: APPLY_CONSENT_TEXT,
+    consentId: extra.consentId || 'C000125',
+    consentReferenceId: extra.referenceId || null,
     consentAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
