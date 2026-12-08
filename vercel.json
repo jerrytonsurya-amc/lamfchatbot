@@ -21,6 +21,10 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/api/consent/proxy/:upstream*",
+      "destination": "/api/consent/upstream?upstream=:upstream*"
+    },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

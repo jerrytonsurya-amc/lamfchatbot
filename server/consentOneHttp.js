@@ -36,12 +36,28 @@ export async function consentSdkHandler(req, res) {
   }
 }
 
-/** Browser calls stay on this HTTPS site. The server talks to Consent One. */
-export async function consentProxyHandler(req, res) {
+function restPath(req) {
   const raw = req.originalUrl || req.url || '';
   const marker = '/api/consent/proxy';
   const idx = raw.indexOf(marker);
-  const rest = idx === -1 ? '' : raw.slice(idx + marker.length);
+  if (idx !== -1) {
+    const direct = raw.slice(idx + marker.length);
+    if (direct.split('?')[0].startsWith('/v1/')) return direct;
+  }
+  const upstream = req.query?.upstream;
+  const joined = Array.isArray(upstream) ? upstream.join('/') : String(upstream || '');
+  if (!joined.startsWith('v1/') && !joined.startsWith('/v1/')) return '';
+  const path = `/${joined.replace(/^\/+/, '')}`;
+  const params = new URL(raw, 'http://localhost').searchParams;
+  params.delete('upstream');
+  params.delete('path');
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/** Browser calls stay on this HTTPS site. The server talks to Consent One. */
+export async function consentProxyHandler(req, res) {
+  const rest = restPath(req);
   const pathOnly = rest.split('?')[0];
   if (!pathOnly.startsWith('/v1/')) return res.status(404).send('Not found');
 
