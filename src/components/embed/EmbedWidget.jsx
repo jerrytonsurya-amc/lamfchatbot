@@ -239,6 +239,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
   const [phone, setPhone] = useState(() => getVerifiedPhone());
   const [phoneError, setPhoneError] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [numberConfirmed, setNumberConfirmed] = useState(false);
   const [pendingPhone, setPendingPhone] = useState('');
   const [otpError, setOtpError] = useState('');
   const [otpChallenge, setOtpChallenge] = useState('');
@@ -495,6 +496,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     setMessages([{ id: 'greet', role: 'assistant', content: GREETING, pending: true }]);
     setPhoneError('');
     setAgreed(false);
+    setNumberConfirmed(false);
     setFailedText(null);
     setInput('');
     firstQuestionRef.current = '';
@@ -592,6 +594,26 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       return;
     }
     if (step === 'phone') {
+      if (!numberConfirmed) {
+        if (!isValidIndianPhone(input)) {
+          setPhoneError('Enter a valid 10-digit Indian mobile number');
+          return;
+        }
+        const normalized = normalizePhone(input);
+        setPhoneError('');
+        setInput(normalized);
+        setNumberConfirmed(true);
+        setMessages((prev) => [
+          ...prev,
+          { id: `u-${Date.now()}`, role: 'user', content: `+91 ${normalized}` },
+          {
+            id: `terms-${Date.now()}`,
+            role: 'assistant',
+            content: 'Please read and agree to the terms and conditions to continue.',
+          },
+        ]);
+        return;
+      }
       handleContinue(e);
       return;
     }
@@ -699,7 +721,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
           </div>
 
           <form className="embed-widget-input" onSubmit={handleSubmit}>
-            {step === 'phone' && (
+            {step === 'phone' && numberConfirmed && (
               <ConsentOneBox
                 key={consentEpoch}
                 sessionRef={consentSessionRef}
@@ -726,6 +748,9 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                   onClick={() => {
                     setOtpError('');
                     setInput('');
+                    setAgreed(false);
+                    setNumberConfirmed(false);
+                    consentReceiptRef.current = null;
                     setStep('phone');
                   }}
                   disabled={otpBusy}
@@ -749,9 +774,10 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                     ? e.target.value.replace(/\D/g, '').slice(0, step === 'otp' ? 4 : 10)
                     : e.target.value;
                   setInput(next);
-                  if (step === 'phone' && agreed && next !== input) {
+                  if (step === 'phone' && numberConfirmed && next !== input) {
                     consentReceiptRef.current = null;
                     setAgreed(false);
+                    setNumberConfirmed(false);
                     setConsentEpoch((epoch) => epoch + 1);
                   }
                   if (phoneError) setPhoneError('');
@@ -770,7 +796,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
                 disabled={
                   isLoading
                   || otpBusy
-                  || (step === 'phone' ? !agreed || input.length !== 10 : !input.trim())
+                  || (step === 'phone' ? (numberConfirmed ? !agreed : input.length !== 10) : !input.trim())
                   || (step === 'otp' && input.length !== 4)
                 }
                 aria-label="Send"
