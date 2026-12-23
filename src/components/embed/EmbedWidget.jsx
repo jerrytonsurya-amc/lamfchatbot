@@ -682,13 +682,14 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     'embed-widget',
     standalone ? 'embed-widget--standalone' : 'embed-widget--frame',
   ].join(' ');
+  const hasUserMessage = messages.some((message) => message.role === 'user');
 
   return (
     <div className={widgetClass}>
       <WidgetHeader
         onClose={handleClose}
         onNewChat={handleNewChat}
-        showNewChat
+        showNewChat={hasUserMessage}
       />
 
       <>
