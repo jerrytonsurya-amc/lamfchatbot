@@ -9,6 +9,7 @@ import { getAdminLeads, isValidAdminPassword } from './admin.js';
 import { summarizeAdminThread } from './adminSummary.js';
 import { sendOtpHandler, verifyOtpHandler } from './otpHttp.js';
 import { consentConfigHandler, consentProxyHandler, consentSdkHandler, consentTokenHandler } from './consentOneHttp.js';
+import { ssoLoginHandler } from './ssoHttp.js';
 const app = express();
 const PORT = process.env.PORT || 3002;
 
@@ -26,6 +27,7 @@ app.get('/api/health', (_req, res) => {
 
 app.post('/api/otp/send', sendOtpHandler);
 app.post('/api/otp/verify', verifyOtpHandler);
+app.post('/api/sso/login', ssoLoginHandler);
 app.get('/api/consent/config', consentConfigHandler);
 app.get('/api/consent/token', consentTokenHandler);
 app.get('/api/consent/sdk', consentSdkHandler);

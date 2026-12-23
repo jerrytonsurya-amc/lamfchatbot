@@ -56,3 +56,15 @@ export function requestPhoneOtp(phone) {
 export function verifyPhoneOtp(phone, otp, challenge) {
   return postOtp('verify', { phone, otp, challenge }, 'Could not verify the OTP. Please try again.');
 }
+
+export async function requestSsoLogin(phone, session) {
+  const apiBase = getEmbedApiBase().replace(/\/$/, '');
+  const res = await fetch(`${apiBase}/api/sso/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone, session }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not open the website login.');
+  return data;
+}

@@ -2,18 +2,16 @@
 
 **For:** Quicklend, Shriram Credit website onboarding  
 **From:** Aira chatbot (https://lamfchatbot.vercel.app)  
-**Date:** 7 December 2026  
-**Status:** This describes what is live today. Single sign-on is not built yet.
+**Date:** 8 December 2026  
+**Status:** Consent One is live in the chatbot. Single sign-on to the website is not built yet.
 
-The aim is to let a customer who has already verified their mobile number in Aira skip the OTP step on https://lamf.shriramcredit.in/. Today the website cannot do that safely, because Aira does not pass a proof of verification.
+A customer who already verified their mobile number in Aira still cannot skip OTP on https://lamf.shriramcredit.in/. Apply now does not pass a proof of that verification.
 
 ---
 
 ## 1. JavaScript the website already uses
 
-There is one embed file. It is not a consent-management SDK and it has no stages for the website to hook into.
-
-Paste before `</body>` on a page that should show the chatbot:
+Paste this before `</body>` on a page that should show the chatbot:
 
 ```html
 <script>
@@ -24,7 +22,7 @@ Paste before `</body>` on a page that should show the chatbot:
 <script src="https://lamfchatbot.vercel.app/lamf-chatbot.js" defer></script>
 ```
 
-The script file is `public/lamf-chatbot.js`. It only does three things:
+`public/lamf-chatbot.js` does three things:
 
 1. Draws the **Ask Aira** button.
 2. Opens the chat in a frame at `https://lamfchatbot.vercel.app/embed`.
@@ -44,48 +42,59 @@ There is no consent event, no login event, and no session object on `window`.
 
 ## 2. Stages inside the chatbot
 
-These stages are inside the chat panel. They are not exposed as JavaScript callbacks.
+These stages are inside the chat panel. They are not JavaScript callbacks for the website.
 
 | Stage | What the customer does | What is stored |
 |---|---|---|
 | 1. Open | Aira says “Hi, I am Aira. Do you need any help?” | Nothing |
-| 2. First message | Customer types a question | The question is held in the chat until OTP succeeds |
-| 3. Consent and mobile | Customer ticks consent and enters a 10-digit Indian mobile number. The tick is required before an SMS is sent. | Consent text below. Mobile is not trusted until OTP succeeds. |
-| 4. OTP | Customer enters the 4-digit SMS code. Code expires in 5 minutes. Resend waits 30 seconds. | After a correct code, this browser stores the mobile number and a flag that OTP succeeded. |
-| 5. Chat | Aira answers the question from stage 2. | Chat is saved against that mobile number. |
-| 6. Apply now | Customer is sent to the LAMF site. | Same consent record is written again. No login token is created. |
+| 2. First message | Customer types a question | The question is held until OTP succeeds |
+| 3. Mobile number | Aira asks for the number. Only the number field is shown. The customer types 10 digits and presses enter. | The number is shown in the chat. It is not trusted yet. |
+| 4. Terms | The line “I agree to the terms and conditions” and the tick appear. Ticking opens the Consent One notice for **C000125**. The customer must accept it. Closing the notice leaves the box unticked. | Consent One records the acceptance against that mobile number. |
+| 5. OTP | Aira sends a 4-digit SMS code. It expires in 5 minutes. Resend waits 30 seconds. | After a correct code, this browser stores the mobile number and a flag that OTP succeeded. The Consent One receipt id is saved on the chat record. |
+| 6. Chat | Aira answers the question from stage 2. | Chat is saved against that mobile number. |
+| 7. Apply now | Customer is sent to the LAMF site. | No login token is created. |
 
-Consent text, shown next to the checkbox at stage 3:
-
-> By proceeding, I agree to T&C and Privacy Policy of Shriram Credit
-
-Links:
-
-- Terms: https://www.shriramcredit.in/terms-and-conditions
-- Privacy: https://www.shriramcredit.in/privacy-policy
+The terms notice is not a link to shriramcredit.in. It is the published Consent One notice **C000125** (Loan Against Mutual Funds, version 1.0).
 
 SMS is sent by ValueFirst from the chatbot server. The website never sees the code.
 
 ---
 
-## 3. What Apply now sends today
+## 3. How consent is sent
+
+The visitor’s browser only talks to `https://lamfchatbot.vercel.app`. The chatbot server talks to Consent One.
+
+| Browser calls | Chatbot server then calls Consent One |
+|---|---|
+| `GET /api/consent/sdk` | `GET /sdk/consent-one.js` |
+| `GET /api/consent/proxy/v1/catalog/C000125` | `GET /v1/catalog/C000125` |
+| `GET /api/consent/token?mobile=…&otp_ref=…` | `POST /v1/customer-sessions` with the server-only app key |
+| `POST /api/consent/proxy/v1/consents` | `POST /v1/consents` |
+
+The customer token lasts about 15 minutes. The app key never goes to the browser. The page receives only the token.
+
+On success, Consent One returns a receipt. After OTP, Aira stores `consentAccepted`, `consentText` (“I agree to the terms and conditions”), `consentId` (`C000125`), and `consentReferenceId` on the chat record in Firebase. That database is not shared with the website.
+
+---
+
+## 4. What Apply now sends today
 
 ```
 https://lamf.shriramcredit.in/?utm_source=aira&utm_medium=chatbot&utm_campaign=aira
 ```
 
-That is the full handoff. The query string has the campaign name only. It does not include:
+That is the full handoff. The query string names the chatbot only. It does not include:
 
 - the mobile number
 - a statement that OTP succeeded
-- the consent timestamp
+- the Consent One receipt id
 - a signed token
 
-The website therefore has no way to know that this visitor already passed OTP. Skipping OTP based on the UTM parameters alone would let anyone skip it by typing the URL.
+The website cannot tell that this visitor already passed OTP. Skipping OTP from the UTM parameters alone would let anyone skip it by typing the URL.
 
 ---
 
-## 4. Why the website cannot read the chatbot session
+## 5. Why the website cannot read the chatbot session
 
 After OTP, Aira stores two values in the browser on `lamfchatbot.vercel.app`:
 
@@ -94,15 +103,13 @@ After OTP, Aira stores two values in the browser on `lamfchatbot.vercel.app`:
 | `lamf_user_phone` | 10-digit mobile number |
 | `lamf_phone_otp_verified` | `1` |
 
-`lamf.shriramcredit.in` cannot read those values. They belong to a different site. They are also not proof: anyone can set them in their own browser. They must not be used to skip OTP on the website.
-
-Consent is also saved in the chatbot database (Firebase), on a record keyed by mobile number: `consentAccepted`, `consentText`, `consentAt`, `mfLinkedMobile`. That database is not shared with the website.
+`lamf.shriramcredit.in` cannot read those values. They belong to a different site. Anyone can set them in their own browser. They must not be used to skip OTP on the website.
 
 ---
 
-## 5. What we need from Quicklend to skip website OTP
+## 6. What we need from Quicklend to skip website OTP
 
-Aira can add a short-lived signed session at the moment the customer clicks **Apply now**. The website must check that signature on its own server before it skips OTP. The browser must not be trusted to say “already verified”.
+Aira can add a short-lived signed session when the customer clicks **Apply now**. The website must check that signature on its own server before it skips OTP.
 
 Suggested redirect, once both sides agree the format:
 
@@ -117,8 +124,8 @@ Suggested contents of the token, set by the chatbot server:
 | `mobile` | 10-digit number that passed OTP |
 | `otpVerified` | `true` |
 | `consentAccepted` | `true` |
-| `consentText` | The sentence in section 2 |
-| `consentAt` | Time the customer ticked consent |
+| `consentId` | `C000125` |
+| `consentReferenceId` | Receipt id returned by Consent One |
 | `issuedAt` | Time the token was created |
 | `expiresAt` | Short life, for example 10 minutes |
 | `source` | `aira` |
@@ -127,18 +134,18 @@ The token should be signed with a secret known only to the chatbot server and th
 
 If that check passes, the website can prefill the mobile number and skip its own OTP. If the check fails, the website runs OTP as it does today.
 
-This token does not exist yet. Building it is a small change on the chatbot side once Quicklend confirms:
+This token does not exist yet. Building it needs Quicklend to confirm:
 
 1. The query parameter name (`session` or another name).
 2. The signing method they can verify (for example HMAC-SHA256).
 3. How long the token may live.
 4. Whether a token may be used once only.
-5. Which onboarding step is skipped, and which consent the website still shows itself.
+5. Which onboarding step is skipped, and whether the website still shows its own consent.
 
 ---
 
-## 6. Walkthrough
+## 7. Walkthrough
 
-We can schedule the Quicklend walkthrough on this note. There is no separate consent-management JavaScript file to send beyond `lamf-chatbot.js`, described above.
+Consent inside Aira is the flow in sections 2 and 3. The embed script in section 1 does not carry consent or a session.
 
-Please treat section 5 as the proposal for UAT and production, not as a feature that is already live.
+Section 6 is the proposal for skipping OTP on the website in UAT and production. It is not live.

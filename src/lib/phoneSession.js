@@ -4,6 +4,7 @@ export { normalizePhone, isValidIndianPhone };
 
 const PHONE_KEY = 'lamf_user_phone';
 const OTP_VERIFIED_KEY = 'lamf_phone_otp_verified';
+const SSO_SESSION_KEY = 'lamf_sso_session';
 
 export function formatPhoneDisplay(phone) {
   const n = normalizePhone(phone);
@@ -18,6 +19,16 @@ export function isPhoneOtpVerified() {
 
 export function markPhoneOtpVerified() {
   localStorage.setItem(OTP_VERIFIED_KEY, '1');
+}
+
+export function setSsoSession(session) {
+  if (typeof session === 'string' && session) localStorage.setItem(SSO_SESSION_KEY, session);
+  else localStorage.removeItem(SSO_SESSION_KEY);
+}
+
+export function getSsoSession() {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem(SSO_SESSION_KEY) || '';
 }
 
 /** Phone is available for chat only after OTP verification on this device. */
@@ -44,4 +55,5 @@ export function setStoredPhone(phone) {
 export function clearStoredPhone() {
   localStorage.removeItem(PHONE_KEY);
   localStorage.removeItem(OTP_VERIFIED_KEY);
+  localStorage.removeItem(SSO_SESSION_KEY);
 }

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { requestPhoneOtp, sendEmbedChatMessage, verifyPhoneOtp } from '../../lib/embedApi';
+import { requestPhoneOtp, requestSsoLogin, sendEmbedChatMessage, verifyPhoneOtp } from '../../lib/embedApi';
 import {
   subscribeToPhoneChat,
   addPhoneMessage,
@@ -14,6 +14,8 @@ import {
   setStoredPhone,
   clearStoredPhone,
   markPhoneOtpVerified,
+  setSsoSession,
+  getSsoSession,
   isValidIndianPhone,
   normalizePhone,
   formatPhoneDisplay,
@@ -406,6 +408,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     const normalized = normalizePhone(input);
     if (skipOtpReady) {
       const question = firstQuestionRef.current;
+      setSsoSession('');
       openVerifiedChat(normalized);
       setInput('');
       if (question && sendMessageRef.current) {
@@ -454,13 +457,15 @@ export default function EmbedWidget({ onClose, standalone = false }) {
       }
     };
     if (code === TEST_OTP) {
+      setSsoSession('');
       finish();
       return;
     }
     setOtpBusy(true);
     setOtpError('');
     try {
-      await verifyPhoneOtp(pendingPhone, code, otpChallenge);
+      const verified = await verifyPhoneOtp(pendingPhone, code, otpChallenge);
+      setSsoSession(verified.session || '');
       finish();
     } catch (err) {
       setOtpError(err.message || 'Incorrect OTP. Please try again.');
@@ -640,7 +645,7 @@ export default function EmbedWidget({ onClose, standalone = false }) {
     setPhoneError(message);
   }, []);
 
-  const handleApply = useCallback(() => {
+  const handleApply = useCallback(async () => {
     if (phone && !useLocalOnly) {
       const receipt = consentReceiptRef.current;
       recordApplyConsent(phone, {
@@ -650,7 +655,18 @@ export default function EmbedWidget({ onClose, standalone = false }) {
         console.warn('Failed to record apply intent:', err);
       });
     }
-    goToPage(LAMF_APPLY_URL);
+    const session = getSsoSession();
+    if (!phone || !session) {
+      goToPage(LAMF_APPLY_URL);
+      return;
+    }
+    try {
+      const started = await requestSsoLogin(phone, session);
+      goToPage(started.redirectUrl || LAMF_APPLY_URL);
+    } catch (err) {
+      console.warn('SSO login failed:', err);
+      goToPage(LAMF_APPLY_URL);
+    }
   }, [phone, useLocalOnly]);
 
   const lastUserText = latestUserQuestion(messages);

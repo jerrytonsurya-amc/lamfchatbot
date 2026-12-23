@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { isValidIndianPhone, normalizePhone } from '../shared/phone.js';
 import { sendOtpSms } from './valuefirst.js';
+import { issueVerifiedSession } from './sso.js';
 
 const OTP_LENGTH = 4;
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -157,5 +158,5 @@ export function verifyOtp(phone, otp, challenge) {
   }
 
   attempts.delete(challenge);
-  return { ok: true };
+  return { ok: true, session: issueVerifiedSession(normalized) };
 }
